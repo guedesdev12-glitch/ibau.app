@@ -1,0 +1,13 @@
+const TZ = "America/Sao_Paulo";
+export const dia = (d: Date | string | null) => d ? new Intl.DateTimeFormat("pt-BR", { timeZone: typeof d === "string" && d.length === 10 ? "UTC" : TZ, day: "2-digit", month: "short" }).format(new Date(d)).replace(".", "") : "";
+export const diaLongo = (d: Date | string) => new Intl.DateTimeFormat("pt-BR", { timeZone: typeof d === "string" && d.length === 10 ? "UTC" : TZ, weekday: "long", day: "numeric", month: "long" }).format(new Date(d));
+export const diaHora = (d: Date | string | null) => d ? new Intl.DateTimeFormat("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(d)) : "";
+export const paraInput = (d: Date | string | null) => d ? new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(d)) : "";
+export const hoje = () => paraInput(new Date());
+export const fimDoDia = (s: string) => (/^\d{4}-\d\d-\d\d$/.test(s) ? `${s}T23:59:59-03:00` : null);
+export const inicioDoDia = (s: string) => (/^\d{4}-\d\d-\d\d$/.test(s) ? `${s}T00:00:00-03:00` : null);
+export const num = (n: number | null | undefined, c = 0) => n == null ? "–" : n.toLocaleString("pt-BR", { maximumFractionDigits: c, minimumFractionDigits: 0 });
+export const primeiro = (n: string) => n.trim().split(/\s+/)[0];
+export const iniciais = (n: string) => { const p = n.trim().split(/\s+/); return (p[0][0] + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase(); };
+export const plural = (n: number, s: string, p: string) => `${n} ${n === 1 ? s : p}`;
+export const minutos = (s: number | null) => !s ? "" : s < 90 ? `${s} s` : `${Math.round(s / 60)} min`;
