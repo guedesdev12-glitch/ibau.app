@@ -10,7 +10,9 @@ Plataforma de cursos: Next.js, Postgres (Neon) e Vercel. É independente do apli
 ## Publicação
 Na Vercel, o diretório raiz do projeto é `elibau`. O build executa `vercel-build`, que aplica as migrações de `db/` uma única vez cada e depois compila.
 
-- `SEED_DEMO=1` cria uma turma fictícia e mostra a faixa de demonstração. Use só em homologação.
+- A única variável obrigatória é `DATABASE_URL`. Prévias de PR não aplicam migrações.
+- O primeiro coordenador entra por um convite de uso único (`/ativar`). O banco guarda só o hash do código, em `escola.invites`.
+- `SEED_DEMO=1` cria pessoas fictícias para testes locais. É ignorado na Vercel.
 - `APP_URL` é o endereço gravado nos QR Codes. Defina o domínio oficial antes de imprimir os manuais.
 - Os títulos e o conteúdo das aulas ficam no banco, não no repositório.
 
