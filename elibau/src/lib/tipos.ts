@@ -9,5 +9,12 @@ export const TIPO_QUESTAO: Record<string, string> = { multipla_escolha: "Múltip
 export type Questao = { id: string; kind: string; prompt: string; options: unknown; answer_key: unknown; justification: string | null; position: number };
 export type Criterio = { nome: string; peso: number };
 export type Retorno = { ok?: string; erro?: string } | null;
+/** As turmas se reunem as tercas e aos domingos; os outros dias existem so para remarcacoes. */
+export const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+export const DIAS_DE_AULA = [2, 0];
+export const hora = (h: string | null | undefined) => h ? `${+h.slice(0, 2)}h${h.slice(3, 5) === "00" ? "" : h.slice(3, 5)}` : "";
+export const MODULOS = ["Crer", "Viver", "Liderar"];
+/** Dados da ficha que nao precisam de coluna propria. */
+export type Detalhes = { bairro?: string; estado_civil?: string; batizado?: string; membro_desde?: string; ministerio?: string; emergencia_nome?: string; emergencia_fone?: string };
 /** Cor do modulo: vem das cores do logo. */
 export const corModulo = (m: number) => (["mod-crer", "mod-viver", "mod-liderar"][m - 1] ?? "mod-crer");

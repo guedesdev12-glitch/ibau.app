@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { exigirPapel, hashSenha, type Role } from "@/lib/auth";
 import { notify, one, q, tx, type Db } from "@/lib/db";
 import { fimDoDia, inicioDoDia } from "@/lib/format";
-import { emailOk, gravarFicha, matricularEm, pessoa, senhaTemporaria, texto as t, type ComSenhas } from "@/lib/pessoas";
+import { emailOk, FICHA_VAZIA, gravarFicha, matricularEm, pessoa, senhaTemporaria, texto as t, type ComSenhas } from "@/lib/pessoas";
 import { conferir, guardar } from "@/lib/arquivos";
 import { digitos } from "@/lib/zap";
 import { criarAtividades } from "@/lib/progresso";
@@ -56,9 +56,9 @@ export async function matricular(classId: string, _: ComSenhas, f: FormData): Pr
   const linhas = t(f, "alunos").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   if (!linhas.length) return { erro: "Cole pelo menos um aluno." };
   if (linhas.length > 60) return { erro: "Matricule até 60 alunos por vez." };
-  const lista = linhas.map((l) => { const p = l.split(/[;,\t]/).map((x) => x.trim()); return { nome: p[0] ?? "", email: (p[1] ?? "").toLowerCase(), fone: p[2] ? digitos(p[2]) : null, foneRuim: !!p[2] && !digitos(p[2]) }; });
-  const ruim = lista.findIndex((p) => p.nome.length < 3 || !emailOk(p.email) || p.foneRuim);
-  if (ruim >= 0) return { erro: `Confira a linha ${ruim + 1}: use "Nome completo; email@exemplo.com; (11) 90000-0000".` };
+  const lista = linhas.map((l) => { const p = l.split(/[;,\t]/).map((x) => x.trim()); return { nome: p[0] ?? "", email: (p[1] ?? "").toLowerCase(), fone: p[2] ? digitos(p[2]) : null, foneRuim: !!p[2] && !digitos(p[2]), lider: (p[3] ?? "").slice(0, 120), discipulador: (p[4] ?? "").slice(0, 120) }; });
+  const ruim = lista.findIndex((p) => p.nome.length < 3 || !emailOk(p.email) || p.foneRuim || p.lider.length < 3 || p.discipulador.length < 3);
+  if (ruim >= 0) return { erro: `Confira a linha ${ruim + 1}: use "Nome completo; email@exemplo.com; (11) 90000-0000; Nome do líder; Nome do discipulador". Sem celular, deixe o espaço vazio entre os pontos e vírgulas.` };
   let senhas: NonNullable<ComSenhas>["senhas"];
   try { senhas = await tx(u.id, async (db) => {
     const s: NonNullable<ComSenhas>["senhas"] = [];
@@ -66,7 +66,7 @@ export async function matricular(classId: string, _: ComSenhas, f: FormData): Pr
       const r = await pessoa(db, p.nome, p.email, "aluno");
       const e = await matricularEm(db, classId, r.id);
       if (e) throw new Error(`AVISO:${e}`);
-      if (r.senha) { if (p.fone) await gravarFicha(db, r.id, { fone: p.fone, nasc: null, cidade: null, congregacao: null, celula: null, lider: null, responsavel: null }, undefined, u.id); s.push({ nome: p.nome, email: p.email, senha: r.senha, fone: p.fone ?? undefined }); }
+      if (r.senha) { await gravarFicha(db, r.id, { ...FICHA_VAZIA, fone: p.fone, lider: p.lider, discipulador: p.discipulador }, undefined, u.id); s.push({ nome: p.nome, email: p.email, senha: r.senha, fone: p.fone ?? undefined }); }
     }
     return s;
   }); } catch (e) { const m = (e as Error).message; if (m.startsWith("AVISO:")) return { erro: m.slice(6) }; throw e; }
@@ -224,7 +224,7 @@ export async function mudarEstado(versao: string, _: Retorno, f: FormData): Prom
       if (v.publicada) await db.query("update escola.lesson_versions set state='arquivado' where id=$1", [v.publicada]);
       await criarAtividades(db);
       if (!v.publicada) {
-        const al = await q<{ student_id: string }>("select distinct e.student_id from escola.enrollments e join escola.classes c on c.id=e.class_id where c.active and e.status='ativa'", [], db);
+        const al = await q<{ student_id: string }>("select distinct e.student_id from escola.enrollments e join escola.classes c on c.id=e.class_id where c.active and e.status='ativa' and escola.aula_liberada(c.id,$1)", [v.lesson_id], db);
         await notify(db, al.map((x) => x.student_id), "Nova aula disponível", v.title, `/aulas/${v.slug}`);
       }
     } else if (para === "arquivado") {

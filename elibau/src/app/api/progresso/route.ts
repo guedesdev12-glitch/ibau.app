@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   if (!b?.aula || !/^[0-9a-f-]{36}$/.test(b.aula) || !Array.isArray(b.trechos) || b.trechos.length > 200) return Response.json({ erro: "dados" }, { status: 400 });
   const m = await matricula(u.id);
   if (!m) return Response.json({ erro: "matricula" }, { status: 403 });
-  const v = await one<{ id: string; video_seconds: number | null; min: number }>("select v.id,v.video_seconds,v.min_watch_percent min from escola.lessons l join escola.lesson_versions v on v.id=l.published_version_id where l.id=$1", [b.aula]);
+  const v = await one<{ id: string; video_seconds: number | null; min: number }>("select v.id,v.video_seconds,v.min_watch_percent min from escola.lessons l join escola.lesson_versions v on v.id=l.published_version_id where l.id=$1 and escola.aula_liberada($2,l.id)", [b.aula, m.class_id]);
   if (!v?.video_seconds) return Response.json({ erro: "aula" }, { status: 404 });
   const D = v.video_seconds;
   const novos = (b.trechos as unknown[]).filter((t): t is Trecho => Array.isArray(t) && t.length === 2 && t.every((n) => typeof n === "number" && Number.isFinite(n)))

@@ -60,6 +60,8 @@ export async function exigirUsuario(volta?: string): Promise<User> {
   return u;
 }
 export async function exigirPapel(...papeis: Role[]): Promise<User> {
+  // Sem sessao, a pessoa cai na porta de quem usa aquela area.
+  if (!(await usuarioAtual())) redirect(`/entrar/${papeis[0] === "aluno" ? "aluno" : papeis[0] === "facilitador" ? "professor" : "coordenacao"}`);
   const u = await exigirUsuario();
   if (!papeis.some((p) => u.roles.includes(p))) notFound();
   return u;

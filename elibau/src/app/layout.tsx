@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree, Literata } from "next/font/google";
 import { RegistraApp } from "@/components/registra-app";
+import { Vida } from "@/components/vida";
 import "./globals.css";
 
 const titulo = Literata({ subsets: ["latin"], variable: "--fonte-titulo" });
@@ -20,6 +21,7 @@ export default function Raiz({ children }: { children: React.ReactNode }) {
       <body>
         {children}
         <RegistraApp />
+        <Vida />
       </body>
     </html>
   );

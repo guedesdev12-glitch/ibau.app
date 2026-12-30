@@ -27,7 +27,7 @@ export function Casca({ itens, areas, nome, sigla, avisos, demo, children }: { i
   const grupos = [...new Set(itens.map((i) => i.grupo ?? ""))];
   const alterna = (g: string) => setAberta((x) => (x === g ? "" : g));
   const linha = (i: Item) => { const X = I[i.icone], a = ativo(i.href); return (
-    <li key={i.href}><Link href={i.href} onClick={() => setMenu(false)} aria-current={a ? "page" : undefined} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 font-medium transition-colors lg:min-h-10 ${a ? "bg-white font-semibold text-marinho" : "text-white/85 hover:bg-white/10 hover:text-white"}`}><X className="size-5 shrink-0" aria-hidden /><span className="min-w-0 truncate">{i.nome}</span>{!!i.n && <span className="num ml-auto rounded-full bg-ouro px-2 text-sm font-bold text-tinta">{i.n}</span>}</Link></li>); };
+    <li key={i.href}><Link href={i.href} onClick={() => setMenu(false)} aria-current={a ? "page" : undefined} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 font-medium transition-colors lg:min-h-10 ${a ? "bg-white font-semibold text-marinho shadow-[0_10px_22px_-10px_rgb(0_0_0/.75)]" : "text-white/85 hover:bg-white/10 hover:text-white"}`}><X className="size-5 shrink-0" aria-hidden /><span className="min-w-0 truncate">{i.nome}</span>{!!i.n && <span className="num ml-auto rounded-full bg-ouro px-2 text-sm font-bold text-tinta">{i.n}</span>}</Link></li>); };
   const lista = (<nav aria-label="Principal" className="space-y-1">{grupos.map((g) => { const its = itens.filter((i) => (i.grupo ?? "") === g);
     if (!g) return <ul key="soltos" className="space-y-1">{its.map((i) => linha(i))}</ul>;
     const abre = aberta === g, soma = its.reduce((t, i) => t + (i.n ?? 0), 0);
