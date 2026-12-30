@@ -8,6 +8,7 @@ import { emailOk, gravarFicha, matricularEm, pessoa, senhaTemporaria, texto as t
 import { conferir, guardar } from "@/lib/arquivos";
 import { digitos } from "@/lib/zap";
 import { criarAtividades } from "@/lib/progresso";
+import { idYoutube } from "@/lib/video";
 import { COMPONENTE, PAPEL, type Retorno } from "@/lib/tipos";
 
 const PAPEIS = Object.keys(PAPEL) as Role[];
@@ -80,19 +81,16 @@ export async function mudarMatricula(classId: string, studentId: string, _: Reto
   atualiza();
   return { ok: "Matrícula atualizada." };
 }
-export async function atribuirFacilitador(classId: string, _: Retorno, f: FormData): Promise<Retorno> {
-  const u = await coord();
-  const user = t(f, "facilitador"), ds = f.getAll("disciplina").map(Number).filter((n) => n >= 1 && n <= 6);
-  if (!user || !ds.length) return { erro: "Escolha a pessoa e ao menos uma disciplina." };
-  if (!(await one("select 1 from escola.user_roles where user_id=$1 and role='facilitador'", [user]))) return { erro: "Esta pessoa não tem o perfil de facilitador." };
-  await tx(u.id, async (db) => { for (const d of ds) await db.query("insert into escola.class_facilitators values ($1,$2,$3) on conflict do nothing", [classId, d, user]); });
+/** Um professor por disciplina: sao dois por modulo, na mesma turma. Trocar o nome troca o professor; deixar vazio libera a vaga. */
+export async function definirProfessores(classId: string, disciplinas: number[], _: Retorno, f: FormData): Promise<Retorno> {
+  const u = await coord(), par = disciplinas.filter((d) => d >= 1 && d <= 6).map((d) => [d, t(f, `d${d}`)] as const);
+  for (const [, p] of par) if (p && !(await one("select 1 from escola.user_roles where user_id::text=$1 and role='facilitador'", [p]))) return { erro: "Esta pessoa não tem o perfil de facilitador." };
+  await tx(u.id, async (db) => { for (const [d, p] of par) {
+    await db.query("delete from escola.class_facilitators where class_id=$1 and subject_id=$2 and user_id is distinct from $3::uuid", [classId, d, p || null]);
+    if (p) await db.query("insert into escola.class_facilitators values ($1,$2,$3) on conflict do nothing", [classId, d, p]);
+  } });
   atualiza();
-  return { ok: "Facilitador atribuído." };
-}
-export async function removerFacilitador(classId: string, userId: string, subject: number) {
-  const u = await coord();
-  await tx(u.id, (db) => db.query("delete from escola.class_facilitators where class_id=$1 and user_id=$2 and subject_id=$3", [classId, userId, subject]));
-  atualiza();
+  return { ok: "Professores salvos. Cada um acompanha a turma e corrige a sua disciplina." };
 }
 export async function salvarAtividade(id: string, _: Retorno, f: FormData): Promise<Retorno> {
   const u = await coord();
@@ -146,7 +144,7 @@ export async function salvarAula(versao: string, _: Retorno, f: FormData): Promi
   const titulo = t(f, "title", 200), prov = t(f, "video_provider"), seg = t(f, "video_seconds"), pct = t(f, "min_watch_percent");
   let ref = t(f, "video_ref", 500);
   if (!titulo) return { erro: "O título é obrigatório." };
-  if (prov === "youtube" && ref) { const m = ref.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/) ?? ref.match(/^([\w-]{11})$/); if (!m) return { erro: "Não reconheci o link do YouTube." }; ref = m[1]; }
+  if (prov === "youtube" && ref) { const m = idYoutube(ref); if (!m) return { erro: "Não reconheci o link do YouTube." }; ref = m; }
   if (prov === "arquivo" && ref && !/^(https:\/\/|\/)[^\s]+$/.test(ref)) return { erro: "O endereço do vídeo precisa começar com https://" };
   if (ref && !(Number.isInteger(+seg) && +seg > 0)) return { erro: "Informe a duração do vídeo em segundos." };
   if (!(+pct >= 0 && +pct <= 100)) return { erro: "O percentual mínimo vai de 0 a 100." };

@@ -43,6 +43,16 @@
 @layer components {
   .bloco { background: #fff; border-radius: var(--radius-bloco); box-shadow: 0 0 0 1px rgb(20 26 36 / .06), 0 12px 32px -20px rgb(20 26 36 / .22); }
   .veu { background: linear-gradient(90deg, color-mix(in srgb, var(--mod-fundo) 38%, #0b0f17) 0%, color-mix(in srgb, var(--mod-fundo) 38%, rgb(11 15 23 / .5)) 62%, rgb(11 15 23 / .22) 100%); }
+  /* Lateral: luz no alto, os aneis do logo saindo do rodape e um grao fino por cima. */
+  .trama { isolation: isolate; background: radial-gradient(130% 42% at 0% 0%, #24508f 0%, transparent 70%), linear-gradient(180deg, #112a52 0%, #0b1a34 48%, #081327 100%); box-shadow: inset -1px 0 0 rgb(255 255 255 / .07); }
+  .trama::before { content: ""; position: absolute; inset: 0; z-index: -1; background: repeating-radial-gradient(circle at 104% 101%, transparent 0 25px, rgb(150 190 255 / .13) 25.5px 26.5px, transparent 27px 34px); mask-image: linear-gradient(200deg, rgb(0 0 0 / .15) 20%, #000 100%); }
+  .trama::after { content: ""; position: absolute; inset: 0; z-index: -1; opacity: .22; mix-blend-mode: overlay; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .noite { background: #070d1a; color: #fff; }
+  .faixa { appearance: none; height: 1.25rem; background: transparent; cursor: pointer; }
+  .faixa::-webkit-slider-runnable-track { height: 5px; border-radius: 9px; background: linear-gradient(90deg, var(--color-ouro) var(--p), rgb(255 255 255 / .32) var(--p)); }
+  .faixa::-moz-range-track { height: 5px; border-radius: 9px; background: linear-gradient(90deg, var(--color-ouro) var(--p), rgb(255 255 255 / .32) var(--p)); }
+  .faixa::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -5.5px; border-radius: 50%; background: #fff; }
+  .faixa::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: #fff; }
   .foto-entrada { mask-image: linear-gradient(transparent, #000 26%); }
   .campo { width: 100%; min-height: 3rem; border: 1.5px solid #c5ccd5; border-radius: 0.75rem; background: #fff; padding: 0.625rem 0.875rem; font-size: 1rem; line-height: 1.45; }
   .campo:hover { border-color: #97a2af; }
@@ -69,6 +79,22 @@
 /* fora das camadas: titulos em serifa nunca passam do seminegrito */
 h1, h2, h3, .font-display { font-weight: 600; }
 .font-display.num { font-feature-settings: "lnum", "tnum"; }
+
+/* Sala escura: trilha, disciplina e aula ocupam a tela toda. */
+main:has(> .cinema) { max-width: none; padding-inline: 0; padding-top: 0; }
+main:has(> .cinema.inteira) { background: #070d1a; min-height: 100dvh; }
+
+/* Simbolo vivo da lateral */
+.simbolo { display: block; padding: 5%; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #fff 55%, #e3e9f3 100%); box-shadow: 0 10px 26px -10px rgb(0 0 0 / .65), 0 0 0 5px rgb(255 255 255 / .09); }
+.simbolo .roda { display: block; position: relative; width: 100%; aspect-ratio: 1; animation: girar 16s 1.6s linear infinite; }
+.simbolo img { position: absolute; inset: 0; width: 100%; height: 100%; animation: chegar .8s cubic-bezier(.2,.9,.25,1.15) both, abracar 4s 1.8s ease-in-out infinite; }
+.p-cima { --y: -1; --dx: 0; animation-delay: .1s, 1.8s !important; }
+.p-dir { --dx: 1; --y: 0; animation-delay: .3s, 2.8s !important; }
+.p-baixo { --dx: 0; --y: 1; animation-delay: .5s, 3.8s !important; }
+.p-esq { --dx: -1; --y: 0; animation-delay: .7s, 4.8s !important; }
+@keyframes chegar { from { opacity: 0; transform: translate(calc(var(--dx) * 45%), calc(var(--y) * 45%)) scale(.6); } }
+@keyframes abracar { 0%, 45%, 100% { transform: none; } 20% { transform: translate(calc(var(--dx) * -5%), calc(var(--y) * -5%)); } }
+@keyframes girar { to { transform: rotate(360deg); } }
 
 @keyframes acender { from { opacity: .15; } }
 @keyframes subir { from { transform: translateY(10px); opacity: 0; } }

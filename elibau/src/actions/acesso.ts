@@ -52,8 +52,8 @@ export async function trocarSenha(_: Retorno, f: FormData): Promise<Retorno> {
   const u = await usuarioAtual();
   if (!u) redirect("/entrar");
   const nova = String(f.get("nova") ?? "");
-  const h = await one<{ password_hash: string }>("select password_hash from escola.users where id=$1", [u.id]);
-  if (!(await confereSenha(String(f.get("atual") ?? ""), h!.password_hash))) return { erro: "A senha atual não confere." };
+  const h = await one<{ password_hash: string | null }>("select password_hash from escola.users where id=$1", [u.id]);
+  if (h!.password_hash && !(await confereSenha(String(f.get("atual") ?? ""), h!.password_hash))) return { erro: "A senha atual não confere." };
   if (nova.length < 8) return { erro: "A nova senha precisa ter pelo menos 8 caracteres." };
   if (nova !== String(f.get("confirma") ?? "")) return { erro: "As duas senhas não são iguais." };
   const hash = await hashSenha(nova);

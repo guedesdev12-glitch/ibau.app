@@ -10,7 +10,7 @@ export function conferir(v: FormDataEntryValue | null): { arquivo: File | null; 
   if (!TIPOS[v.name.split(".").pop()!.toLowerCase()]) return { arquivo: null, erro: "Envie PDF, imagem, áudio ou documento do Word, Excel ou PowerPoint." };
   return { arquivo: v };
 }
-export async function guardar(db: Db, a: File, uso: "material" | "tarefa", dono: string) {
+export async function guardar(db: Db, a: File, uso: "material" | "tarefa" | "capa", dono: string) {
   const r = await one<{ id: string }>("insert into escola.files(name,mime,size,data,purpose,owner_id) values ($1,$2,$3,$4,$5,$6) returning id", [a.name.slice(-160), TIPOS[a.name.split(".").pop()!.toLowerCase()], a.size, Buffer.from(await a.arrayBuffer()), uso, dono], db);
   return `/api/arquivo/${r!.id}`;
 }

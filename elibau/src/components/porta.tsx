@@ -1,8 +1,9 @@
 import Image from "next/image";
+import escola from "../../public/logo-escola.webp";
 import foto from "../../public/fotos/entrada.jpg";
 
 /** Entrada: pessoas unidas, como no simbolo da IBAU. O formulario e uma folha que avanca sobre a foto. */
-export function Porta({ children }: { children: React.ReactNode }) {
+export function Porta({ children, logo }: { children: React.ReactNode; logo?: boolean }) {
   return (
     <div className="flex min-h-dvh flex-col bg-[#f8eeec] lg:flex-row lg:h-dvh lg:min-h-0 lg:overflow-hidden">
       <div className="relative h-[22rem] shrink-0 overflow-hidden sm:h-[28rem] lg:h-auto lg:flex-1">
@@ -13,7 +14,7 @@ export function Porta({ children }: { children: React.ReactNode }) {
         </div>
       </div>
       <main className="relative -mt-8 flex-1 lg:flex-none rounded-t-[1.75rem] bg-white px-5 pb-10 pt-8 sm:px-12 lg:mt-0 lg:flex lg:w-[min(42vw,38rem)] lg:flex-col lg:overflow-y-auto lg:rounded-l-[2.25rem] lg:rounded-tr-none lg:px-16 lg:py-10 lg:shadow-[-24px_0_60px_-20px_rgb(60_30_20/.28)]">
-        <div className="entra mx-auto w-full max-w-[27rem] lg:my-auto">{children}</div>
+        <div className="entra mx-auto w-full max-w-[27rem] lg:my-auto">{logo && <Image src={escola} alt="Escola de Liderança IBAU" priority sizes="12rem" className="mb-5 h-auto w-32 sm:w-36 lg:w-40" />}{children}</div>
       </main>
     </div>
   );
