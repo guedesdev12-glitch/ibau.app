@@ -43,10 +43,9 @@
 @layer components {
   .bloco { background: #fff; border-radius: var(--radius-bloco); box-shadow: 0 0 0 1px rgb(20 26 36 / .06), 0 12px 32px -20px rgb(20 26 36 / .22); }
   .veu { background: linear-gradient(90deg, color-mix(in srgb, var(--mod-fundo) 38%, #0b0f17) 0%, color-mix(in srgb, var(--mod-fundo) 38%, rgb(11 15 23 / .5)) 62%, rgb(11 15 23 / .22) 100%); }
-  /* Lateral: luz no alto, os aneis do logo saindo do rodape e um grao fino por cima. */
-  .trama { isolation: isolate; background: radial-gradient(130% 42% at 0% 0%, #24508f 0%, transparent 70%), linear-gradient(180deg, #112a52 0%, #0b1a34 48%, #081327 100%); box-shadow: inset -1px 0 0 rgb(255 255 255 / .07); }
-  .trama::before { content: ""; position: absolute; inset: 0; z-index: -1; background: repeating-radial-gradient(circle at 104% 101%, transparent 0 25px, rgb(150 190 255 / .13) 25.5px 26.5px, transparent 27px 34px); mask-image: linear-gradient(200deg, rgb(0 0 0 / .15) 20%, #000 100%); }
-  .trama::after { content: ""; position: absolute; inset: 0; z-index: -1; opacity: .22; mix-blend-mode: overlay; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  /* Lateral: azul-marinho limpo, com um grao fino que so da corpo a cor. */
+  .trama { isolation: isolate; background: linear-gradient(180deg, #0f2347 0%, var(--color-marinho) 45%); }
+  .trama::after { content: ""; position: absolute; inset: 0; z-index: -1; opacity: .16; mix-blend-mode: overlay; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
   .noite { background: #070d1a; color: #fff; }
   .faixa { appearance: none; height: 1.25rem; background: transparent; cursor: pointer; }
   .faixa::-webkit-slider-runnable-track { height: 5px; border-radius: 9px; background: linear-gradient(90deg, var(--color-ouro) var(--p), rgb(255 255 255 / .32) var(--p)); }
@@ -85,7 +84,7 @@ main:has(> .cinema) { max-width: none; padding-inline: 0; padding-top: 0; }
 main:has(> .cinema.inteira) { background: #070d1a; min-height: 100dvh; }
 
 /* Marca d'agua viva no rodape da lateral */
-.simbolo { position: absolute; left: 50%; bottom: -3.25rem; width: 18.5rem; margin-left: -9.25rem; opacity: .2; }
+.simbolo { position: absolute; right: -2.25rem; bottom: -2.25rem; width: 10rem; opacity: .26; }
 .simbolo .roda { display: block; position: relative; width: 100%; aspect-ratio: 1; animation: girar 40s 1.6s linear infinite; }
 .simbolo img { position: absolute; inset: 0; width: 100%; height: 100%; animation: chegar .8s cubic-bezier(.2,.9,.25,1.15) both, abracar 4s 1.8s ease-in-out infinite; }
 .p-cima { --y: -1; --dx: 0; animation-delay: .1s, 1.8s !important; }
