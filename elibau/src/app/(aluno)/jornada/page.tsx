@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, ChevronRight } from "lucide-react";
 import { Anel } from "@/components/anel";
+import { FotoModulo } from "@/components/capa";
 import { Status, Vazio } from "@/components/ui";
 import { exigirPapel } from "@/lib/auth";
 import { q } from "@/lib/db";
@@ -32,11 +33,12 @@ export default async function P() {
   return (
     <>
       <p className="mb-4 text-lg text-cinza"><strong className="font-semibold text-tinta">Olá, {primeiro(u.name)}.</strong> {m.name}</p>
-      <section className={`${corModulo(disc.module_id)} sobre-cor entra relative grid items-center gap-x-10 gap-y-7 overflow-hidden rounded-bloco bg-mod p-6 text-white sm:p-9 md:grid-cols-[1fr_auto]`}>
-        <Anel claro className="mx-auto size-52 sm:size-60 md:order-2 md:size-72" rotulo={`${feitas} de 12 aulas concluídas em ${disc.title}`} aulas={Array.from({ length: 12 }, (_, i) => daDisc.find((a) => a.position === i + 1)?.status ?? null)}>
+      <section className={`${corModulo(disc.module_id)} sobre-cor entra relative grid items-center gap-x-10 gap-y-7 overflow-hidden rounded-bloco bg-mod-fundo p-6 text-white sm:p-10 md:grid-cols-[1fr_auto]`}>
+        <FotoModulo modulo={disc.module_id} />
+        <Anel claro className="mx-auto size-48 sm:size-56 md:order-2 md:size-64" rotulo={`${feitas} de 12 aulas concluídas em ${disc.title}`} aulas={Array.from({ length: 12 }, (_, i) => daDisc.find((a) => a.position === i + 1)?.status ?? null)}>
           <span className="num font-display text-6xl font-extrabold leading-none md:text-7xl">{feitas}</span><span className="mt-1 font-medium">de 12 aulas</span>
         </Anel>
-        <div>
+        <div className="relative">
           <p className="font-semibold text-white/85">{disc.modulo}, {disc.title}</p>
           {prox ? (<>
             <h1 className="mt-2 text-[2.125rem] font-extrabold leading-[1.06] sm:text-5xl">{prox.title}</h1>

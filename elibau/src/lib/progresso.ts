@@ -1,5 +1,6 @@
 import "server-only";
 import { one, q, type Db, pool } from "./db";
+import { capaDaAula } from "./capas";
 import type { Nivel, StatusAula } from "./tipos";
 
 type Bruto = {
@@ -102,6 +103,19 @@ export async function situacaoDaTurma(classId: string, studentId: string | null 
     if (a.status === "concluida") nivel = "concluido";
     return { id: a.id, name: a.name, email: a.email, status: a.status, nivel, motivos, aulas: minhas, concluidas: minhas.filter((x) => x.status === "concluida").length, pendencias: pend, frequencia: a.freq, media, visto: a.visto };
   });
+}
+
+/** Catalogo completo do curso, com capa, mesmo do que ainda nao foi liberado. */
+export type Ficha = { id: string; subject_id: number; position: number; slug: string; title: string; segundos: number | null; capa: string };
+export async function catalogo(subject: number | null = null): Promise<Ficha[]> {
+  const l = await q<Omit<Ficha, "capa"> & { cover_file: string | null }>(`select l.id,l.subject_id,l.position,l.qr_slug slug,l.cover_file,v.title,case when l.published_version_id is not null then v.video_seconds end segundos from escola.lessons l
+    join lateral (select title,video_seconds from escola.lesson_versions x where x.lesson_id=l.id order by (x.id=l.published_version_id) desc nulls last,version desc limit 1) v on true where $1::int is null or l.subject_id=$1 order by l.subject_id,l.position`, [subject]);
+  return l.map((x) => ({ ...x, capa: capaDaAula(x) }));
+}
+/** Professor de cada disciplina na turma. Sao dois por modulo, um em cada disciplina. */
+export async function professores(classId: string) {
+  const l = await q<{ subject_id: number; nome: string }>("select f.subject_id,string_agg(u.name,' e ' order by u.name) nome from escola.class_facilitators f join escola.users u on u.id=f.user_id where f.class_id=$1 group by 1", [classId]);
+  return new Map(l.map((x) => [x.subject_id, x.nome]));
 }
 
 export type Disciplina = { id: number; title: string; module_id: number; modulo: string; focus: string };
