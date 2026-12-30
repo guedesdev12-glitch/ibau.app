@@ -84,9 +84,9 @@ h1, h2, h3, .font-display { font-weight: 600; }
 main:has(> .cinema) { max-width: none; padding-inline: 0; padding-top: 0; }
 main:has(> .cinema.inteira) { background: #070d1a; min-height: 100dvh; }
 
-/* Simbolo vivo da lateral */
-.simbolo { display: block; padding: 5%; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #fff 55%, #e3e9f3 100%); box-shadow: 0 10px 26px -10px rgb(0 0 0 / .65), 0 0 0 5px rgb(255 255 255 / .09); }
-.simbolo .roda { display: block; position: relative; width: 100%; aspect-ratio: 1; animation: girar 16s 1.6s linear infinite; }
+/* Marca d'agua viva no rodape da lateral */
+.simbolo { position: absolute; left: 50%; bottom: -3.25rem; width: 18.5rem; margin-left: -9.25rem; opacity: .2; }
+.simbolo .roda { display: block; position: relative; width: 100%; aspect-ratio: 1; animation: girar 40s 1.6s linear infinite; }
 .simbolo img { position: absolute; inset: 0; width: 100%; height: 100%; animation: chegar .8s cubic-bezier(.2,.9,.25,1.15) both, abracar 4s 1.8s ease-in-out infinite; }
 .p-cima { --y: -1; --dx: 0; animation-delay: .1s, 1.8s !important; }
 .p-dir { --dx: 1; --y: 0; animation-delay: .3s, 2.8s !important; }
