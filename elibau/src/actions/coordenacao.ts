@@ -1,28 +1,18 @@
 "use server";
-import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { exigirPapel, hashSenha, type Role } from "@/lib/auth";
 import { notify, one, q, tx, type Db } from "@/lib/db";
 import { fimDoDia, inicioDoDia } from "@/lib/format";
+import { emailOk, gravarFicha, matricularEm, pessoa, senhaTemporaria, texto as t, type ComSenhas } from "@/lib/pessoas";
+import { conferir, guardar } from "@/lib/arquivos";
+import { digitos } from "@/lib/zap";
 import { criarAtividades } from "@/lib/progresso";
 import { COMPONENTE, PAPEL, type Retorno } from "@/lib/tipos";
 
-const t = (f: FormData, k: string, n = 20000) => String(f.get(k) ?? "").trim().slice(0, n);
 const PAPEIS = Object.keys(PAPEL) as Role[];
-export type ComSenhas = Retorno & { senhas?: { nome: string; email: string; senha: string }[] };
-const senhaTemporaria = () => { const a = "abcdefghjkmnpqrstuvwxyz23456789"; return Array.from({ length: 10 }, () => a[randomInt(a.length)]).join(""); };
-const emailOk = (e: string) => /^[^\s@;,]+@[^\s@;,]+\.[^\s@;,]+$/.test(e);
 const coord = () => exigirPapel("coordenacao");
 const atualiza = () => revalidatePath("/", "layout");
-
-async function pessoa(db: Db, nome: string, email: string, papel: Role) {
-  const ja = await one<{ id: string }>("select id from escola.users where lower(email)=lower($1)", [email], db);
-  const senha = ja ? null : senhaTemporaria();
-  const id = ja?.id ?? (await one<{ id: string }>("insert into escola.users(name,email,password_hash) values ($1,lower($2),$3) returning id", [nome, email, await hashSenha(senha!)], db))!.id;
-  await db.query("insert into escola.user_roles(user_id,role) values ($1,$2) on conflict do nothing", [id, papel]);
-  return { id, senha };
-}
 
 export async function criarPessoa(_: ComSenhas, f: FormData): Promise<ComSenhas> {
   const u = await exigirPapel("coordenacao", "admin_tecnico");
@@ -40,9 +30,9 @@ export async function novaSenha(userId: string, _: ComSenhas, __: FormData): Pro
   const senha = senhaTemporaria(), hash = await hashSenha(senha);
   const p = await tx(u.id, async (db) => {
     await db.query("delete from escola.sessions where user_id=$1", [userId]);
-    return one<{ name: string; email: string }>("update escola.users set password_hash=$2,must_change_password=true where id=$1 returning name,email", [userId, hash], db);
+    return one<{ name: string; email: string; fone: string | null }>("update escola.users set password_hash=$2,must_change_password=true where id=$1 returning name,email,(select phone from escola.profiles p where p.user_id=id) fone", [userId, hash], db);
   });
-  return p ? { ok: "Senha temporária criada.", senhas: [{ nome: p.name, email: p.email, senha }] } : { erro: "Pessoa não encontrada." };
+  return p ? { ok: "Senha temporária criada.", senhas: [{ nome: p.name, email: p.email, senha, fone: p.fone ?? undefined }] } : { erro: "Pessoa não encontrada." };
 }
 export async function salvarPessoa(userId: string, _: Retorno, f: FormData): Promise<Retorno> {
   const u = await exigirPapel("coordenacao", "admin_tecnico");
@@ -60,48 +50,25 @@ export async function salvarPessoa(userId: string, _: Retorno, f: FormData): Pro
   return { ok: "Alterações salvas." };
 }
 
-export async function criarTurma(_: Retorno, f: FormData): Promise<Retorno> {
-  const u = await coord();
-  const nome = t(f, "nome", 120), periodo = t(f, "periodo", 60);
-  if (nome.length < 3) return { erro: "Dê um nome para a turma." };
-  if (await one("select 1 from escola.classes where lower(name)=lower($1)", [nome])) return { erro: "Já existe uma turma com este nome." };
-  const id = await tx(u.id, async (db) => {
-    const c = await one<{ id: string }>("insert into escola.classes(name,period) values ($1,$2) returning id", [nome, periodo || null], db);
-    await criarAtividades(db);
-    return c!.id;
-  });
-  redirect(`/coordenacao/turmas/${id}`);
-}
-export async function salvarTurma(classId: string, _: Retorno, f: FormData): Promise<Retorno> {
-  const u = await coord();
-  const nome = t(f, "nome", 120);
-  if (nome.length < 3) return { erro: "Dê um nome para a turma." };
-  try {
-    await tx(u.id, async (db) => {
-      await db.query("update escola.classes set name=$2,period=$3,active=$4 where id=$1", [classId, nome, t(f, "periodo", 60) || null, f.get("ativa") === "on"]);
-      await criarAtividades(db);
-    });
-  } catch { return { erro: "Já existe uma turma com este nome." }; }
-  atualiza();
-  return { ok: "Turma salva." };
-}
 export async function matricular(classId: string, _: ComSenhas, f: FormData): Promise<ComSenhas> {
   const u = await coord();
   const linhas = t(f, "alunos").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   if (!linhas.length) return { erro: "Cole pelo menos um aluno." };
   if (linhas.length > 60) return { erro: "Matricule até 60 alunos por vez." };
-  const lista = linhas.map((l) => { const p = l.split(/[;,\t]/).map((x) => x.trim()); return { nome: p[0] ?? "", email: (p[1] ?? "").toLowerCase() }; });
-  const ruim = lista.findIndex((p) => p.nome.length < 3 || !emailOk(p.email));
-  if (ruim >= 0) return { erro: `Confira a linha ${ruim + 1}: use "Nome completo; email@exemplo.com".` };
-  const senhas = await tx(u.id, async (db) => {
+  const lista = linhas.map((l) => { const p = l.split(/[;,\t]/).map((x) => x.trim()); return { nome: p[0] ?? "", email: (p[1] ?? "").toLowerCase(), fone: p[2] ? digitos(p[2]) : null, foneRuim: !!p[2] && !digitos(p[2]) }; });
+  const ruim = lista.findIndex((p) => p.nome.length < 3 || !emailOk(p.email) || p.foneRuim);
+  if (ruim >= 0) return { erro: `Confira a linha ${ruim + 1}: use "Nome completo; email@exemplo.com; (11) 90000-0000".` };
+  let senhas: NonNullable<ComSenhas>["senhas"];
+  try { senhas = await tx(u.id, async (db) => {
     const s: NonNullable<ComSenhas>["senhas"] = [];
     for (const p of lista) {
       const r = await pessoa(db, p.nome, p.email, "aluno");
-      await db.query("insert into escola.enrollments(class_id,student_id) values ($1,$2) on conflict (class_id,student_id) do update set status='ativa'", [classId, r.id]);
-      if (r.senha) s.push({ ...p, senha: r.senha });
+      const e = await matricularEm(db, classId, r.id);
+      if (e) throw new Error(`AVISO:${e}`);
+      if (r.senha) { if (p.fone) await gravarFicha(db, r.id, { fone: p.fone, nasc: null, cidade: null, congregacao: null, celula: null, lider: null, responsavel: null }, undefined, u.id); s.push({ nome: p.nome, email: p.email, senha: r.senha, fone: p.fone ?? undefined }); }
     }
     return s;
-  });
+  }); } catch (e) { const m = (e as Error).message; if (m.startsWith("AVISO:")) return { erro: m.slice(6) }; throw e; }
   atualiza();
   return { ok: `${lista.length === 1 ? "1 aluno matriculado" : `${lista.length} alunos matriculados`}.`, senhas };
 }
@@ -225,10 +192,12 @@ export async function excluirQuestao(versao: string, id: string) {
 }
 export async function salvarRecurso(versao: string, _: Retorno, f: FormData): Promise<Retorno> {
   const u = await coord();
-  const titulo = t(f, "titulo", 200), url = t(f, "url", 1000);
+  const titulo = t(f, "titulo", 200), url = t(f, "url", 1000), { arquivo, erro } = conferir(f.get("arquivo"));
+  if (erro) return { erro };
   if (!(await editavel(versao))) return { erro: "Esta versão não pode mais ser editada." };
-  if (!titulo || !/^https:\/\/\S+$/.test(url)) return { erro: "Informe o nome e um link que comece com https://" };
-  await tx(u.id, (db) => db.query("insert into escola.resources(lesson_version_id,title,url,facilitator_only) values ($1,$2,$3,$4)", [versao, titulo, url, f.get("reservado") === "on"]));
+  if (!titulo) return { erro: "Dê um nome para o material." };
+  if (!arquivo && !/^https:\/\/\S+$/.test(url)) return { erro: "Escolha um arquivo ou informe um link que comece com https://" };
+  await tx(u.id, async (db) => { await db.query("insert into escola.resources(lesson_version_id,title,url,facilitator_only) values ($1,$2,$3,$4)", [versao, titulo, arquivo ? await guardar(db, arquivo, "material", u.id) : url, f.get("reservado") === "on"]); });
   atualiza();
   return { ok: "Material adicionado." };
 }

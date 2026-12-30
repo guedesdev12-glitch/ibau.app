@@ -3,11 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookOpen, Check, ChevronDown, ExternalLink, Lock } from "lucide-react";
 import { enviarQuestionario, enviarTarefa } from "@/actions/aluno";
+import { FotoModulo } from "@/components/capa";
 import { Enviar, Form } from "@/components/form";
 import { Gabarito, textoResposta } from "@/components/gabarito";
 import { Questionario } from "@/components/questionario";
 import { Status, Voltar } from "@/components/ui";
 import { Video } from "@/components/video";
+import { ACEITOS } from "@/lib/arquivos";
 import { exigirUsuario } from "@/lib/auth";
 import { one, q } from "@/lib/db";
 import { dia, diaHora, minutos, num } from "@/lib/format";
@@ -59,11 +61,11 @@ export default async function P({ params }: { params: Promise<{ slug: string }> 
   return (
     <article className={corModulo(l.module_id)}>
       <Voltar href={a ? `/disciplinas/${l.subject_id}` : "/guias"}>{a ? l.disciplina : "Aulas"}</Voltar>
-      <header className="sobre-cor relative overflow-hidden rounded-bloco bg-mod p-6 text-white sm:p-9">
+      <header className="sobre-cor relative overflow-hidden rounded-bloco bg-mod-fundo p-6 text-white sm:p-10"><FotoModulo modulo={l.module_id} /><div className="relative">
         <div className="flex flex-wrap items-center gap-3"><p className="font-semibold text-white/90">{l.modulo}, aula {l.position}, {noite}ª noite</p>{a && <Status s={a.status} />}</div>
         <h1 className="mt-2 max-w-3xl text-[2.25rem] font-extrabold leading-[1.05] sm:text-[3.25rem]">{v!.title}</h1>
         {v!.great_truth && <p className="mt-5 max-w-2xl text-xl leading-snug sm:text-2xl"><span className="block text-base font-semibold text-white/80">Grande verdade</span>{v!.great_truth}</p>}
-      </header>
+      </div></header>
       {previa && <p className="mt-4 rounded-xl bg-[#e8f0fb] px-4 py-3 font-medium text-[#083b80]">Você está vendo a aula como equipe. Nada do que fizer aqui conta como progresso.</p>}
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-[1fr_19rem]">
         <div className="min-w-0 space-y-5">
@@ -85,11 +87,12 @@ export default async function P({ params }: { params: Promise<{ slug: string }> 
           {v!.task_title && <Etapa n={3} titulo="Pratique" extra={`${v!.task_title}${a?.tarefa_prazo ? `, prazo ${dia(a.tarefa_prazo)}` : ""}`} parte={a?.tarefa ?? "falta"} bloqueada={a && !a.tarefa_id ? "A prática ainda não foi liberada para a sua turma." : undefined}>
             {v!.task_instructions && <p className="whitespace-pre-line text-lg leading-relaxed">{v!.task_instructions}</p>}
             {tt.map((t) => <div key={t.id} className="mt-5 rounded-xl bg-fundo p-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-cinza">Enviada em {diaHora(t.submitted_at)}</p>{t.invalidated_reason ? <Status s="pendente" /> : t.score == null ? <Status s="em_correcao" /> : <span className="num font-display text-2xl font-extrabold">{num(t.score)}</span>}</div>
-              <p className="mt-2 whitespace-pre-line break-words">{t.body}</p>{t.file_url && <a href={t.file_url} target="_blank" rel="noreferrer nofollow" className="mt-2 inline-flex items-center gap-1.5 break-all font-semibold text-mod underline underline-offset-4">Abrir o link enviado<ExternalLink className="size-4 shrink-0" aria-hidden /></a>}
+              <p className="mt-2 whitespace-pre-line break-words">{t.body}</p>{t.file_url && <a href={t.file_url} target="_blank" rel="noreferrer nofollow" className="mt-2 inline-flex items-center gap-1.5 break-all font-semibold text-mod underline underline-offset-4">{t.file_url.startsWith("/api/") ? "Abrir o arquivo enviado" : "Abrir o link enviado"}<ExternalLink className="size-4 shrink-0" aria-hidden /></a>}
               {t.feedback && <p className="mt-3 whitespace-pre-line rounded-lg bg-white p-4"><strong className="block">Devolutiva do facilitador</strong>{t.feedback}</p>}</div>)}
             {a?.podeTarefa ? <Form acao={enviarTarefa.bind(null, l.id)} className="mt-6 space-y-4" limpar>
               <div><label className="rotulo" htmlFor="corpo">Conte como foi a sua prática</label><textarea id="corpo" name="corpo" rows={6} required className="campo" /></div>
-              <div><label className="rotulo" htmlFor="link">Link de foto, áudio ou documento (opcional)</label><input id="link" name="link" type="url" inputMode="url" placeholder="https://" className="campo" /></div>
+              <div><label className="rotulo" htmlFor="arquivo">Foto, áudio ou documento de até 4 MB (opcional)</label><input id="arquivo" name="arquivo" type="file" accept={ACEITOS} className="campo" /></div>
+              <div><label className="rotulo" htmlFor="link">Ou um link, se o arquivo for maior</label><input id="link" name="link" type="url" inputMode="url" placeholder="https://" className="campo" /></div>
               <Enviar className="botao w-full sm:w-auto">Enviar prática</Enviar></Form>
               : a && !tt.length && <p className="mt-5 rounded-xl bg-fundo px-4 py-4 font-medium text-cinza">O prazo terminou. Fale com seu facilitador sobre a recuperação.</p>}
           </Etapa>}

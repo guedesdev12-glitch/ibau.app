@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, Check, Clock, CircleAlert, CircleDashed, Hourglass, Play } from "lucide-react";
+import { iniciais } from "@/lib/format";
 import { ESTADO, NIVEL, STATUS_AULA, type Nivel, type StatusAula } from "@/lib/tipos";
 
 const S = {
@@ -32,4 +33,8 @@ export function Vazio({ titulo, children }: { titulo: string; children?: React.R
 export function Barra({ v, rotulo }: { v: number; rotulo?: string }) {
   return <div className="h-2 w-full overflow-hidden rounded-full bg-[#e3e7ec]" role="progressbar" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100} aria-label={rotulo ?? "Progresso"}><div className="h-full rounded-full bg-mod" style={{ width: `${Math.min(100, Math.max(0, v))}%` }} /></div>;
 }
+export function Estat({ v, r, icone: X, href }: { v: React.ReactNode; r: string; icone: React.ComponentType<{ className?: string }>; href: string }) {
+  return <Link href={href} className="bloco flex items-center gap-4 p-4 transition-shadow hover:shadow-[0_0_0_2px_var(--color-azul)] sm:p-5"><span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#e8f0fb] text-azul max-sm:hidden"><X className="size-6" /></span><span className="min-w-0"><span className="num block font-display text-[1.75rem] leading-none">{v}</span><span className="mt-1.5 block leading-tight text-cinza">{r}</span></span></Link>;
+}
+export const Inicial = ({ nome, g }: { nome: string; g?: boolean }) => <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-[#dfe8f6] font-bold text-marinho ${g ? "size-16 text-xl" : "size-10 text-sm"}`}>{iniciais(nome)}</span>;
 export const Numero = ({ v, r }: { v: React.ReactNode; r: string }) => <div><p className="num font-display text-3xl font-extrabold leading-none">{v}</p><p className="mt-1.5 text-[0.9375rem] text-cinza">{r}</p></div>;

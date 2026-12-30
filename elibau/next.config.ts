@@ -16,6 +16,7 @@ const csp = [
 
 const config: NextConfig = {
   poweredByHeader: false,
+  experimental: { serverActions: { bodySizeLimit: "4.4mb" } },
   turbopack: { root: dirname(fileURLToPath(import.meta.url)) },
   async headers() {
     return [{

@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { conferir, guardar } from "@/lib/arquivos";
 import { exigirPapel } from "@/lib/auth";
 import { q, tx, notify } from "@/lib/db";
 import { aulasDaTurma, matricula } from "@/lib/progresso";
@@ -47,13 +48,15 @@ export async function enviarTarefa(lessonId: string, _: Retorno, f: FormData): P
   const corpo = String(f.get("corpo") ?? "").trim().slice(0, 20000), link = String(f.get("link") ?? "").trim().slice(0, 1000);
   if (corpo.length < 10) return { erro: "Escreva um pouco mais sobre a sua prática." };
   if (link && !/^https:\/\/\S+$/.test(link)) return { erro: "O link precisa começar com https://" };
+  const { arquivo, erro } = conferir(f.get("arquivo"));
+  if (erro) return { erro };
   const fac = await facilitadores(m.class_id, aula.subject_id);
   const r = await tx(u.id, async (db): Promise<Retorno> => {
     await db.query("select pg_advisory_xact_lock(hashtext($1))", [aula.tarefa_id + u.id]);
     const [c] = await q<{ n: number; aberta: boolean }>("select coalesce(max(number),0)::int n, coalesce(bool_or(invalidated_reason is null and score is null),false) aberta from escola.attempts where activity_id=$1 and student_id=$2", [aula.tarefa_id, u.id], db);
     if (c.aberta) return { erro: "Sua tarefa já está em correção." };
     await db.query(`insert into escola.attempts(activity_id,class_id,student_id,number,lesson_version_id,body,file_url,submitted_at) select $1,$2,$3,$4,published_version_id,$5,$6,now() from escola.lessons where id=$7`,
-      [aula.tarefa_id, m.class_id, u.id, c.n + 1, corpo, link || null, lessonId]);
+      [aula.tarefa_id, m.class_id, u.id, c.n + 1, corpo, arquivo ? await guardar(db, arquivo, "tarefa", u.id) : link || null, lessonId]);
     await notify(db, fac.map((x) => x.user_id), `${u.name} enviou uma tarefa`, aula.title, "/correcoes");
     return { ok: "Tarefa enviada. A devolutiva do facilitador aparece aqui." };
   });

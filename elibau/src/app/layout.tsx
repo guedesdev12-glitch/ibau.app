@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree, Gabarito } from "next/font/google";
+import { Figtree, Literata } from "next/font/google";
 import { RegistraApp } from "@/components/registra-app";
 import "./globals.css";
 
-const titulo = Gabarito({ subsets: ["latin"], variable: "--fonte-titulo" });
+const titulo = Literata({ subsets: ["latin"], variable: "--fonte-titulo" });
 const texto = Figtree({ subsets: ["latin"], variable: "--fonte-texto" });
 
 export const metadata: Metadata = {
