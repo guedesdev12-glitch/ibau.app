@@ -7,7 +7,7 @@ const S = {
   concluida: ["bg-[#e5f4ec] text-[#00542a]", Check], em_correcao: ["bg-[#e8f0fb] text-[#083b80]", Hourglass], em_andamento: ["bg-[#e8f0fb] text-[#083b80]", Play],
   pendente: ["bg-[#fff1d1] text-[#6f4700]", CircleAlert], vencida: ["bg-[#fcebeb] text-[#8f1013]", Clock], nao_iniciada: ["bg-fundo text-cinza", CircleDashed],
 } as const;
-const base = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[0.8125rem] font-semibold";
+const base = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-[0.8125rem] font-semibold";
 export function Status({ s }: { s: StatusAula }) {
   const [c, I] = S[s];
   return <span className={`${base} ${c}`}><I className="size-3.5" aria-hidden />{STATUS_AULA[s]}</span>;
