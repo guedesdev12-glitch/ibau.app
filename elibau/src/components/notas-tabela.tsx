@@ -6,7 +6,7 @@ export async function NotasDisciplina({ classId, studentId, subject, titulo }: {
   const [c, r, man] = await Promise.all([
     q<{ componente: string; peso: number; nota: number | null; origem: string }>("select * from escola.componentes_disciplina($1,$2,$3)", [classId, studentId, subject]),
     one<{ nota: number | null; completo: boolean; situacao: string; regra_validada: boolean }>("select * from escola.resultado_disciplina($1,$2,$3)", [classId, studentId, subject]),
-    q<{ component: string; justification: string; autor: string; created_at: Date }>("select distinct on (m.component) m.component,m.justification,u.name autor,m.created_at from escola.manual_grades m join escola.users u on u.id=m.author_id where m.class_id=$1 and m.student_id=$2 and m.subject_id=$3 order by m.component,m.created_at desc", [classId, studentId, subject]),
+    q<{ component: string; justification: string; autor: string; created_at: Date }>("select distinct on (m.component) m.component,m.justification,u.name autor,m.created_at from escola.manual_grades m join escola.users u on u.id=m.author_id where m.student_id=$1 and m.subject_id=$2 order by m.component,m.created_at desc", [studentId, subject]),
   ]);
   const ordem = Object.keys(COMPONENTE);
   c.sort((a, b) => ordem.indexOf(a.componente) - ordem.indexOf(b.componente));

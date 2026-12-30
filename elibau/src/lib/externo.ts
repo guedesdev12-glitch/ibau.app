@@ -1,4 +1,5 @@
 import "server-only";
+import type { Portal } from "./portal";
 import { createHash, createPrivateKey, randomBytes, sign } from "node:crypto";
 
 /** Entrada com Google e Apple (OpenID Connect). So confirma quem e a pessoa: o cadastro continua sendo da escola. */
@@ -12,7 +13,7 @@ export const ehProv = (v: string): v is Prov => v === "google" || v === "apple";
 export const ativo = (p: Prov) => P[p].pronto();
 export const provedores = () => (["google", "apple"] as const).filter(ativo);
 export const COOKIE_EXT = "elibau_ext";
-export type Pedido = { p: Prov; s: string; v: string; n: string; volta: string | null };
+export type Pedido = { p: Prov; s: string; v: string; n: string; volta: string | null; portal: Portal };
 
 const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
 export const origem = (req: Request) => {
@@ -22,9 +23,9 @@ export const origem = (req: Request) => {
 };
 const retorno = (o: string, p: Prov) => `${o}/api/entrar/${p}/volta`;
 
-export function iniciar(p: Prov, o: string, volta: string | null) {
+export function iniciar(p: Prov, o: string, volta: string | null, portal: Portal) {
   const r = () => randomBytes(24).toString("base64url");
-  const pedido: Pedido = { p, s: r(), v: randomBytes(48).toString("base64url"), n: r(), volta };
+  const pedido: Pedido = { p, s: r(), v: randomBytes(48).toString("base64url"), n: r(), volta, portal };
   const u = new URL(P[p].auth);
   const q: Record<string, string> = { client_id: P[p].id()!, redirect_uri: retorno(o, p), response_type: "code", scope: p === "google" ? "openid email" : "email", state: pedido.s, nonce: pedido.n };
   if (p === "google") Object.assign(q, { code_challenge: createHash("sha256").update(pedido.v).digest("base64url"), code_challenge_method: "S256", prompt: "select_account" });

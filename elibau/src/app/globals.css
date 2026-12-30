@@ -24,11 +24,16 @@
 }
 
 @layer base {
+  :root { --grao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .1 0 0 0 0 .16 0 0 0 .9 -.36'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E"); }
+  .mod-coord { --mod: #0c1c38; --mod-fundo: #1b3563; --mod-claro: #e4eaf4; }
   :root, .mod-crer { --mod: #0b4da6; --mod-fundo: #083b80; --mod-claro: #e8f0fb; }
   .mod-viver { --mod: #00753a; --mod-fundo: #005a2d; --mod-claro: #e5f4ec; }
   .mod-liderar { --mod: #c4161a; --mod-fundo: #9a1013; --mod-claro: #fcebeb; }
-  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
-  body { background: var(--color-fundo); color: var(--color-tinta); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
+  html { background: var(--color-fundo); }
+  /* Papel: luz suave nos cantos e um grao fino, atras de tudo. */
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--grao), radial-gradient(60rem 42rem at 100% -8%, rgb(247 168 0 / .11), transparent 70%), radial-gradient(56rem 48rem at 12% 108%, rgb(11 77 166 / .13), transparent 70%); }
+  body { color: var(--color-tinta); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
   h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; letter-spacing: -0.018em; }
   p { text-wrap: pretty; }
   button, [role="button"], summary, select { cursor: pointer; }
@@ -41,11 +46,27 @@
 }
 
 @layer components {
-  .bloco { background: #fff; border-radius: var(--radius-bloco); box-shadow: 0 0 0 1px rgb(20 26 36 / .06), 0 12px 32px -20px rgb(20 26 36 / .22); }
+  .bloco { background: #fff; border-radius: var(--radius-bloco); box-shadow: 0 0 0 1px rgb(20 26 36 / .05), 0 2px 4px rgb(20 26 36 / .05), 0 22px 44px -26px rgb(12 28 56 / .42); }
   .veu { background: linear-gradient(90deg, color-mix(in srgb, var(--mod-fundo) 38%, #0b0f17) 0%, color-mix(in srgb, var(--mod-fundo) 38%, rgb(11 15 23 / .5)) 62%, rgb(11 15 23 / .22) 100%); }
-  /* Lateral: azul-marinho limpo, com um grao fino que so da corpo a cor. */
-  .trama { isolation: isolate; background: linear-gradient(180deg, #0f2347 0%, var(--color-marinho) 45%); }
-  .trama::after { content: ""; position: absolute; inset: 0; z-index: -1; opacity: .16; mix-blend-mode: overlay; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  /* Lateral: profundidade com duas luzes que se movem devagar e um grao de tecido. Sem linhas. */
+  .trama { isolation: isolate; overflow: hidden; background: linear-gradient(180deg, #14305f 0%, #0d1f3f 38%, #081427 100%); box-shadow: inset -14px 0 28px -18px rgb(0 0 0 / .7); }
+  .trama::before { content: ""; position: absolute; inset: 0; z-index: -2; background: radial-gradient(60% 34% at 25% 22%, rgb(62 126 224 / .5), transparent 70%), radial-gradient(62% 32% at 78% 74%, rgb(26 104 160 / .45), transparent 70%); background-size: 170% 150%; animation: luzes 26s ease-in-out infinite alternate; }
+  .trama::after, .grao::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .5; mix-blend-mode: overlay; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='2' intercept='-.5'/%3E%3CfeFuncG type='linear' slope='2' intercept='-.5'/%3E%3CfeFuncB type='linear' slope='2' intercept='-.5'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .grao { isolation: isolate; }
+  /* Card vivo: sobe, inclina para o mouse, ganha sombra na cor do modulo e uma luz que acompanha. */
+  .vivo { position: relative; transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--sobe, 0)); transition: transform .4s cubic-bezier(.2,.8,.2,1), box-shadow .4s, scale .15s; }
+  .vivo::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .4s; background: radial-gradient(22rem circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / .38), transparent 65%); mix-blend-mode: soft-light; }
+  @media (hover: hover) { .vivo:hover { --sobe: -7px; box-shadow: 0 0 0 1px rgb(20 26 36 / .06), 0 34px 56px -26px color-mix(in srgb, var(--mod) 62%, transparent), 0 14px 24px -16px rgb(12 28 56 / .4); } .vivo:hover::after { opacity: 1; } .vivo:hover .foto-viva { scale: 1.08; } }
+  .vivo:active { scale: .975; }
+  .foto-viva { transition: scale 1.1s cubic-bezier(.2,.8,.2,1); }
+  .foto-capa { mask-image: linear-gradient(transparent, #000 34%); }
+  @media (min-width: 64rem) { .foto-capa { mask-image: linear-gradient(90deg, transparent 4%, #000 46%), linear-gradient(transparent, #000 26%); mask-composite: intersect; } }
+  /* Os tres modulos: o painel sob o mouse abre espaco entre os outros. */
+  .paineis { display: grid; gap: 1rem; }
+  .painel { position: relative; display: flex; min-height: 27rem; overflow: hidden; border-radius: 1.75rem; color: #fff; background: var(--mod-fundo); box-shadow: 0 34px 60px -34px color-mix(in srgb, var(--mod) 80%, #000); transition: flex-grow .7s cubic-bezier(.2,.8,.2,1), box-shadow .4s; }
+  .painel-veu { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 12%, color-mix(in srgb, var(--mod-fundo) 72%, transparent) 58%, color-mix(in srgb, var(--mod-fundo) 88%, #000) 100%); }
+  @media (min-width: 64rem) { .paineis { display: flex; } .painel { flex: 1 1 0; min-width: 0; min-height: 38rem; } .painel:is(:hover, :focus-visible) { flex-grow: 1.55; } .painel:hover .foto-viva { scale: 1.05; } }
+  .respira { animation: respirar 24s ease-in-out infinite alternate; }
   .noite { background: #070d1a; color: #fff; }
   .faixa { appearance: none; height: 1.25rem; background: transparent; cursor: pointer; }
   .faixa::-webkit-slider-runnable-track { height: 5px; border-radius: 9px; background: linear-gradient(90deg, var(--color-ouro) var(--p), rgb(255 255 255 / .32) var(--p)); }
@@ -84,7 +105,7 @@ main:has(> .cinema) { max-width: none; padding-inline: 0; padding-top: 0; }
 main:has(> .cinema.inteira) { background: #070d1a; min-height: 100dvh; }
 
 /* Marca d'agua viva no rodape da lateral */
-.simbolo { position: absolute; right: -2.25rem; bottom: -2.25rem; width: 10rem; opacity: .26; }
+.simbolo { display: block; }
 .simbolo .roda { display: block; position: relative; width: 100%; aspect-ratio: 1; animation: girar 40s 1.6s linear infinite; }
 .simbolo img { position: absolute; inset: 0; width: 100%; height: 100%; animation: chegar .8s cubic-bezier(.2,.9,.25,1.15) both, abracar 4s 1.8s ease-in-out infinite; }
 .p-cima { --y: -1; --dx: 0; animation-delay: .1s, 1.8s !important; }
@@ -95,6 +116,11 @@ main:has(> .cinema.inteira) { background: #070d1a; min-height: 100dvh; }
 @keyframes abracar { 0%, 45%, 100% { transform: none; } 20% { transform: translate(calc(var(--dx) * -5%), calc(var(--y) * -5%)); } }
 @keyframes girar { to { transform: rotate(360deg); } }
 
+@keyframes luzes { from { background-position: 0% 0%, 0% 100%; } to { background-position: 100% 60%, 100% 20%; } }
+@keyframes respirar { from { transform: scale(1); } to { transform: scale(1.07) translate3d(-1%, 1%, 0); } }
+/* Os cards chegam conforme a pessoa rola a pagina, onde o navegador permite. */
+@supports (animation-timeline: view()) { .chega { animation: surgir linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; } }
+@keyframes surgir { from { opacity: 0; translate: 0 3rem; } }
 @keyframes acender { from { opacity: .15; } }
 @keyframes subir { from { transform: translateY(10px); opacity: 0; } }
 .anel path { animation: acender .5s both; }

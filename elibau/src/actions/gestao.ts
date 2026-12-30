@@ -6,7 +6,7 @@ import { exigirPapel, ip } from "@/lib/auth";
 import { notify, one, q, tx } from "@/lib/db";
 import { hoje } from "@/lib/format";
 import { emailOk, gravarFicha, lerFicha, matricularEm, pessoa, texto as t, uuid, type ComSenhas } from "@/lib/pessoas";
-import type { Retorno } from "@/lib/tipos";
+import { DIAS, hora, type Detalhes, type Retorno } from "@/lib/tipos";
 
 const coord = () => exigirPapel("coordenacao");
 const atualiza = () => revalidatePath("/", "layout");
@@ -60,7 +60,7 @@ export async function matricularAluno(id: string, _: Retorno, f: FormData): Prom
   }));
   if (r) return r;
   atualiza();
-  return { ok: uuid(de) && de !== turma ? "Transferência feita. O histórico da turma anterior foi mantido." : "Matrícula feita." };
+  return { ok: uuid(de) && de !== turma ? "Transferência feita. As notas, presenças e vídeos acompanham o aluno." : "Matrícula feita." };
 }
 export async function matricularExistentes(classId: string, _: Retorno, f: FormData): Promise<Retorno> {
   const u = await coord();
@@ -98,23 +98,28 @@ export async function liberarPastoral(recordId: string, _: Retorno, f: FormData)
 const seq = (s: string, dias: number) => { const d = new Date(`${s}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + dias); return d.toISOString().slice(0, 10); };
 export async function gerarCalendario(classId: string, _: Retorno, f: FormData): Promise<Retorno> {
   const u = await coord();
-  const disc = Number(t(f, "disciplina")), inicio = t(f, "inicio"), passo = Number(t(f, "intervalo"));
-  if (!(disc >= 1 && disc <= 6)) return { erro: "Escolha a disciplina." };
+  const mod = Number(t(f, "modulo")), modo = t(f, "modo"), inicio = t(f, "inicio"), passo = Number(t(f, "intervalo"));
+  if (![1, 2, 3].includes(mod)) return { erro: "Escolha o módulo." };
+  if (!["juntas", "separadas"].includes(modo)) return { erro: "Escolha como as aulas se dividem." };
   if (!/^\d{4}-\d\d-\d\d$/.test(inicio) || Number.isNaN(+new Date(inicio))) return { erro: "Escolha a data do primeiro encontro." };
   if (![7, 14].includes(passo)) return { erro: "Escolha de quanto em quanto tempo a turma se reúne." };
+  const c = await one<{ weekday: number | null }>("select weekday from escola.classes where id=$1", [classId]);
+  if (!c) return { erro: "Turma não encontrada." };
+  if (c.weekday != null && new Date(`${inicio}T12:00:00Z`).getUTCDay() !== c.weekday) return { erro: `Esta turma se reúne ${c.weekday === 0 || c.weekday === 6 ? "aos" : "às"} ${DIAS[c.weekday].toLowerCase()}s. Escolha uma data nesse dia.` };
   const n = await tx(u.id, async (db) => {
     await db.query("select 1 from escola.classes where id=$1 for update", [classId]);
-    const aulas = await q<{ id: string; position: number }>("select l.id,l.position from escola.lessons l where l.subject_id=$2 and not exists(select 1 from escola.encounter_lessons e where e.class_id=$1 and e.lesson_id=l.id) order by l.position", [classId, disc], db);
+    const aulas = await q<{ id: string; position: number; subject_id: number }>("select l.id,l.position,l.subject_id from escola.lessons l join escola.subjects s on s.id=l.subject_id where s.module_id=$2 and not exists(select 1 from escola.encounter_lessons e where e.class_id=$1 and e.lesson_id=l.id) order by l.subject_id,l.position", [classId, mod], db);
+    // Juntas: a aula 3 das duas disciplinas na mesma noite. Separadas: aulas 1 e 2 da primeira, depois 3 e 4, e entao a segunda disciplina.
     const noites = new Map<number, string[]>();
-    for (const a of aulas) { const k = Math.ceil(a.position / 2); noites.set(k, [...(noites.get(k) ?? []), a.id]); }
+    for (const a of aulas) { const k = modo === "juntas" ? a.position : a.subject_id * 100 + Math.ceil(a.position / 2); noites.set(k, [...(noites.get(k) ?? []), a.id]); }
     let i = 0;
-    for (const par of noites.values()) {
+    for (const [, par] of [...noites].sort((x, y) => x[0] - y[0])) {
       const e = await one<{ id: string }>("insert into escola.encounters(class_id,held_on) values ($1,$2) returning id", [classId, seq(inicio, i++ * passo)], db);
       for (let s = 0; s < par.length; s++) await db.query("insert into escola.encounter_lessons(encounter_id,class_id,lesson_id,slot) values ($1,$2,$3,$4)", [e!.id, classId, par[s], s + 1]);
     }
     return i;
   });
-  if (!n) return { erro: "Todas as aulas desta disciplina já estão no calendário da turma." };
+  if (!n) return { erro: "Todas as aulas deste módulo já estão no calendário da turma." };
   atualiza();
   return { ok: n === 1 ? "1 encontro criado." : `${n} encontros criados.` };
 }
@@ -183,7 +188,7 @@ export async function inscrever(codigo: string, _: Retorno, f: FormData): Promis
   const n = (await one<{ n: number }>("select count(*)::int n from escola.applications where (($2<>'' and ip=$2) or lower(email)=$1) and created_at>now()-interval '1 hour'", [email, origem]))!.n;
   if (n >= 20) return { erro: "Muitas inscrições seguidas. Tente de novo mais tarde." };
   await tx(null, async (db) => {
-    const r = await one("insert into escola.applications(class_id,name,email,phone,birth_date,city,congregation,cell,leader,guardian,ip) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) on conflict do nothing returning id", [c.id, nome, email, ficha.fone, ficha.nasc, ficha.cidade, ficha.congregacao, ficha.celula, ficha.lider, ficha.responsavel, origem], db);
+    const r = await one("insert into escola.applications(class_id,name,email,phone,birth_date,city,congregation,cell,leader,guardian,ip,leader_phone,discipler,discipler_phone,details) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) on conflict do nothing returning id", [c.id, nome, email, ficha.fone, ficha.nasc, ficha.cidade, ficha.congregacao, ficha.celula, ficha.lider, ficha.responsavel, origem, ficha.liderFone, ficha.discipulador, ficha.discipuladorFone, JSON.stringify(ficha.detalhes)], db);
     if (r) await notify(db, (await q<{ user_id: string }>("select r.user_id from escola.user_roles r join escola.users u on u.id=r.user_id where r.role='coordenacao' and u.active", [], db)).map((x) => x.user_id), "Nova inscrição", "Uma pessoa pediu vaga em uma turma.", "/coordenacao/inscricoes");
   });
   revalidatePath("/coordenacao", "layout");
@@ -193,13 +198,13 @@ export async function decidirInscricao(id: string, _: ComSenhas, f: FormData): P
   const u = await coord();
   const aprova = f.get("acao") === "aprovar";
   const r = await comAviso(() => tx(u.id, async (db) => {
-    const a = await one<{ class_id: string; name: string; email: string; phone: string; birth_date: string | null; city: string | null; congregation: string | null; cell: string | null; leader: string | null; guardian: string | null }>("select * from escola.applications where id=$1 and status='pendente' for update", [id], db);
+    const a = await one<{ class_id: string; name: string; email: string; phone: string; birth_date: string | null; city: string | null; congregation: string | null; cell: string | null; leader: string | null; guardian: string | null; leader_phone: string | null; discipler: string | null; discipler_phone: string | null; details: Detalhes }>("select * from escola.applications where id=$1 and status='pendente' for update", [id], db);
     if (!a) throw new Aviso("Esta inscrição já foi respondida.");
     await db.query("update escola.applications set status=$2,decided_by=$3,decided_at=now() where id=$1", [id, aprova ? "aprovada" : "recusada", u.id]);
     if (!aprova) return { a, senha: null };
     const p = await pessoa(db, a.name, a.email, "aluno");
     // Quem ja tem conta mantem a ficha atual: o formulario publico nao altera cadastro existente.
-    if (p.senha) await gravarFicha(db, p.id, { fone: a.phone, nasc: a.birth_date, cidade: a.city, congregacao: a.congregation, celula: a.cell, lider: a.leader, responsavel: a.guardian }, undefined, u.id);
+    if (p.senha) await gravarFicha(db, p.id, { fone: a.phone, nasc: a.birth_date, cidade: a.city, congregacao: a.congregation, celula: a.cell, lider: a.leader, liderFone: a.leader_phone, discipulador: a.discipler, discipuladorFone: a.discipler_phone, responsavel: a.guardian, detalhes: a.details }, undefined, u.id);
     const e = await matricularEm(db, a.class_id, p.id); if (e) throw new Aviso(e);
     return { a, senha: p.senha };
   }));
@@ -217,11 +222,20 @@ async function gravarTurma(id: string | null, f: FormData): Promise<Retorno> {
   if (vagas && !(Number.isInteger(+vagas) && +vagas > 0 && +vagas <= 2000)) return { erro: "Vagas: use um número inteiro." };
   if (inicio && !/^\d{4}-\d\d-\d\d$/.test(inicio)) return { erro: "Confira a data de início." };
   if (await one("select 1 from escola.classes where lower(name)=lower($1) and ($2::uuid is null or id<>$2)", [nome, id])) return { erro: "Já existe uma turma com este nome." };
-  const v = [nome, t(f, "periodo", 60) || null, inicio || null, t(f, "horario", 80) || null, t(f, "local", 120) || null, vagas ? +vagas : null];
+  const semana = t(f, "semana"), comeca = t(f, "comeca", 5), termina = t(f, "termina", 5), mod = Number(t(f, "modulo") || 1), h = /^([01]\d|2[0-3]):[0-5]\d$/;
+  if (!/^[0-6]$/.test(semana)) return { erro: "Escolha o dia da turma." };
+  if ((comeca && !h.test(comeca)) || (termina && !h.test(termina)) || (termina && !comeca) || (comeca && termina && termina <= comeca)) return { erro: "Confira o horário: o fim vem depois do início." };
+  if (![1, 2, 3].includes(mod)) return { erro: "Escolha o módulo." };
+  const profs = id ? [] : [mod * 2 - 1, mod * 2].map((d) => [d, t(f, `prof${d}`)] as const).filter(([, p]) => p);
+  for (const [, p] of profs) if (!uuid(p) || !(await one("select 1 from escola.user_roles r join escola.users x on x.id=r.user_id where r.user_id=$1 and r.role='facilitador' and x.active", [p]))) return { erro: "Escolha os professores da lista." };
+  // O texto do horario sai do dia e das horas, para aparecer igual em todas as telas.
+  const horario = `${DIAS[+semana]}s${comeca ? (termina ? `, das ${hora(comeca)} às ${hora(termina)}` : `, às ${hora(comeca)}`) : ""}`;
+  const v = [nome, t(f, "periodo", 60) || null, inicio || null, horario, t(f, "local", 120) || null, vagas ? +vagas : null, +semana, comeca || null, termina || null, mod, t(f, "abre") === "encontro" ? "encontro" : "modulo"];
   const { criarAtividades } = await import("@/lib/progresso");
   const novo = await tx(u.id, async (db) => {
-    const c = id ? await one<{ id: string }>("update escola.classes set name=$1,period=$2,starts_on=$3,schedule=$4,place=$5,capacity=$6,active=$8 where id=$7 returning id", [...v, id, f.get("ativa") === "on"], db)
-      : await one<{ id: string }>("insert into escola.classes(name,period,starts_on,schedule,place,capacity) values ($1,$2,$3,$4,$5,$6) returning id", v, db);
+    const c = id ? await one<{ id: string }>("update escola.classes set name=$1,period=$2,starts_on=$3,schedule=$4,place=$5,capacity=$6,weekday=$7,starts_at=$8,ends_at=$9,module_id=$10,release_mode=$11,active=$13 where id=$12 returning id", [...v, id, f.get("ativa") === "on"], db)
+      : await one<{ id: string }>("insert into escola.classes(name,period,starts_on,schedule,place,capacity,weekday,starts_at,ends_at,module_id,release_mode) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning id", v, db);
+    for (const [d, p] of profs) await db.query("insert into escola.class_facilitators(class_id,subject_id,user_id) values ($1,$2,$3)", [c!.id, d, p]);
     await criarAtividades(db);
     return c!.id;
   });

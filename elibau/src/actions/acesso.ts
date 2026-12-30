@@ -2,6 +2,7 @@
 import { redirect } from "next/navigation";
 import { one, q, notify, pool, tx } from "@/lib/db";
 import { abrirSessao, confereSenha, conviteValido, hashConvite, fecharSessao, hashSenha, inicioDe, ip, rotaSegura, usuarioAtual, VERSAO_TERMOS } from "@/lib/auth";
+import { areaDo } from "@/lib/portal";
 import type { Retorno } from "@/lib/tipos";
 
 const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -19,14 +20,14 @@ export async function entrar(_: Retorno, f: FormData): Promise<Retorno> {
   await abrirSessao(u!.id);
   const r = await one<{ roles: never[]; must: boolean; c: boolean }>(`select array(select role::text from escola.user_roles where user_id=$1) roles, must_change_password must,
     exists(select 1 from escola.consents where user_id=$1 and document='privacidade' and version=$2) c from escola.users where id=$1`, [u!.id, VERSAO_TERMOS]);
-  const destino = rotaSegura(f.get("volta"));
+  const destino = rotaSegura(f.get("volta")) ?? areaDo(f.get("portal"), r!.roles);
   if (r!.must || !r!.c) redirect(`/primeiro-acesso${destino ? `?volta=${encodeURIComponent(destino)}` : ""}`);
   redirect(destino ?? inicioDe({ roles: r!.roles } as never));
 }
 
 export async function sair() {
   await fecharSessao();
-  redirect("/entrar");
+  redirect("/");
 }
 
 export async function primeiroAcesso(_: Retorno, f: FormData): Promise<Retorno> {

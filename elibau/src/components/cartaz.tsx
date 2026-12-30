@@ -11,7 +11,7 @@ export function Capa({ src, tamanhos, prioridade, className = "" }: { src: strin
 /** Cartaz de uma aula na fileira. O numero grande e a marca da serie; a barra mostra o quanto foi visto. */
 export function Cartaz({ f, a, atual }: { f: Ficha; a?: Aula; atual?: boolean }) {
   const feita = a?.status === "concluida";
-  const quadro = (<div className={`relative aspect-video overflow-hidden rounded-xl bg-[#131d33] ring-1 ring-white/10 ${atual ? "ring-2 ring-ouro" : ""}`}>
+  const quadro = (<div className={`${a ? "vivo" : ""} relative aspect-video overflow-hidden rounded-xl bg-[#131d33] ring-1 ring-white/10 ${atual ? "ring-2 ring-ouro" : ""}`}>
     <Capa src={f.capa} tamanhos="(min-width:1024px) 22rem, 75vw" className={a ? "transition-transform duration-500 group-hover:scale-[1.06]" : "opacity-65"} />
     <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-black/10" aria-hidden />
     <span className="num absolute bottom-2 left-3.5 font-display text-[3.5rem] leading-none text-white [text-shadow:0_2px_14px_rgb(0_0_0/.5)]" aria-hidden>{f.position}</span>

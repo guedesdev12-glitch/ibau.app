@@ -14,17 +14,17 @@ export type Aula = Bruto & { status: StatusAula; video: Parte; quiz: Parte; tare
 
 const atividade = (p: string, kind: string) => `
   left join escola.activities ${p}a on ${p}a.class_id=e.class_id and ${p}a.lesson_id=l.id and ${p}a.kind='${kind}'
-  left join lateral (select count(*) filter (where t.invalidated_reason is null)::int n, max(t.score) filter (where t.invalidated_reason is null) nota,
+  left join lateral (select count(*) filter (where t.invalidated_reason is null and t.activity_id=${p}a.id)::int n, max(t.score) filter (where t.invalidated_reason is null) nota,
      coalesce(bool_or(t.invalidated_reason is null and t.score is null),false) fila,
-     (array_agg(case when t.invalidated_reason is not null then t.graded_at end order by t.number desc))[1] devolvida
-     from escola.attempts t where t.activity_id=${p}a.id and t.student_id=e.student_id) ${p}t on true`;
+     (array_agg(case when t.invalidated_reason is not null then t.graded_at end order by t.submitted_at desc))[1] devolvida
+     from escola.attempts t join escola.activities x on x.id=t.activity_id where x.lesson_id=l.id and x.kind='${kind}' and t.student_id=e.student_id) ${p}t on true`;
 
 export async function notaMinima(classId: string, db: Db = pool) {
   const r = await one<{ m: number }>("select min_score m from escola.completion_rules where (class_id=$1 or class_id is null) and subject_id is null order by class_id nulls last limit 1", [classId], db);
   return r?.m ?? 70;
 }
 
-/** Situacao de cada aula publicada, por aluno. Um so calculo alimenta aluno, facilitador e relatorios. */
+/** Situacao de cada aula liberada para a turma, por aluno. O que foi feito em outra turma continua valendo. Um so calculo alimenta aluno, facilitador e relatorios. */
 export async function aulasDaTurma(classId: string, studentId: string | null = null, db: Db = pool): Promise<Aula[]> {
   const [linhas, min] = await Promise.all([
     q<Bruto>(`select e.student_id, l.id lesson_id, l.subject_id, l.position, l.qr_slug slug, v.title, coalesce(v.video_ref,'')<>'' tem_video, v.video_seconds,
@@ -34,7 +34,7 @@ export async function aulasDaTurma(classId: string, studentId: string | null = n
       from escola.enrollments e cross join escola.lessons l join escola.lesson_versions v on v.id=l.published_version_id
       left join escola.video_progress vp on vp.class_id=e.class_id and vp.student_id=e.student_id and vp.lesson_id=l.id
       ${atividade("q", "questionario")} ${atividade("t", "tarefa")}
-      where e.class_id=$1 and e.status in ('ativa','concluida') and ($2::uuid is null or e.student_id=$2) order by l.subject_id,l.position`, [classId, studentId], db),
+      where e.class_id=$1 and e.status in ('ativa','concluida') and ($2::uuid is null or e.student_id=$2) and escola.aula_liberada(e.class_id,l.id) order by l.subject_id,l.position`, [classId, studentId], db),
     notaMinima(classId, db),
   ]);
   return linhas.map((r) => avaliar(r, min));
@@ -120,8 +120,8 @@ export async function professores(classId: string) {
 
 export type Disciplina = { id: number; title: string; module_id: number; modulo: string; focus: string };
 export const disciplinas = () => q<Disciplina>("select s.id,s.title,s.module_id,m.title modulo,m.focus from escola.subjects s join escola.modules m on m.id=s.module_id order by s.id");
-export const matricula = (userId: string) => one<{ class_id: string; name: string; period: string | null }>(
-  "select e.class_id,c.name,c.period from escola.enrollments e join escola.classes c on c.id=e.class_id where e.student_id=$1 and e.status in ('ativa','concluida') order by c.active desc, e.status, c.period desc nulls last limit 1", [userId]);
+export const matricula = (userId: string) => one<{ class_id: string; name: string; period: string | null; module_id: number }>(
+  "select e.class_id,c.name,c.period,c.module_id from escola.enrollments e join escola.classes c on c.id=e.class_id where e.student_id=$1 and e.status in ('ativa','concluida') order by c.active desc, e.status, c.period desc nulls last limit 1", [userId]);
 /** Cria questionario e tarefa das aulas publicadas para as turmas ativas que ainda nao os tem. */
 export async function criarAtividades(db: Db) {
   await db.query(`insert into escola.activities(class_id,lesson_id,kind,title,max_attempts,show_answers)

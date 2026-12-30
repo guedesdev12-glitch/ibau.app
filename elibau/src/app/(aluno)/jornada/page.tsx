@@ -25,8 +25,10 @@ export default async function P() {
       from escola.attempts t join escola.activities a on a.id=t.activity_id join escola.lessons l on l.id=a.lesson_id join escola.lesson_versions v on v.id=t.lesson_version_id where t.student_id=$1 and t.class_id=$2 and (t.score is not null or t.invalidated_reason is not null) order by 5 desc limit 4`, [u.id, m.class_id]),
   ]);
   const aberta = (a: Aula) => a.status !== "concluida" && a.status !== "em_correcao";
-  const prox = aulas.find((a) => aberta(a) && (a.video === "falta" || a.podeQuiz || a.podeTarefa)) ?? aulas.find(aberta);
-  const disc = discs.find((d) => d.id === (prox?.subject_id ?? aulas.at(-1)?.subject_id ?? 1))!;
+  // O modulo em que a turma esta vem primeiro; o que ficou para tras continua disponivel.
+  const doMod = (a: Aula) => Math.ceil(a.subject_id / 2) === m.module_id, ordem = [...aulas.filter(doMod), ...aulas.filter((a) => !doMod(a))];
+  const prox = ordem.find((a) => aberta(a) && (a.video === "falta" || a.podeQuiz || a.podeTarefa)) ?? ordem.find(aberta);
+  const disc = discs.find((d) => d.id === (prox?.subject_id ?? aulas.at(-1)?.subject_id ?? m.module_id * 2 - 1))!;
   const daDisc = aulas.filter((a) => a.subject_id === disc.id);
   const feitas = daDisc.filter((a) => a.status === "concluida").length;
   const pend = aulas.filter((a) => a !== prox && (a.status === "vencida" || a.status === "pendente"));

@@ -15,8 +15,9 @@ export default async function P() {
   const [discs, fichas, aulas, profs] = await Promise.all([disciplinas(), catalogo(), m ? aulasDaTurma(m.class_id, u.id) : [], m ? professores(m.class_id) : new Map<number, string>()]);
   const minha = new Map(aulas.map((a) => [a.lesson_id, a]));
   const aberta = (s: string) => s !== "concluida" && s !== "em_correcao";
-  const prox = aulas.find((a) => a.status === "em_andamento") ?? aulas.find((a) => aberta(a.status)) ?? aulas.at(-1);
-  const capa = fichas.find((f) => f.id === prox?.lesson_id) ?? fichas[0], disc = discs.find((d) => d.id === capa.subject_id)!;
+  const doMod = (s: number) => Math.ceil(s / 2) === (m?.module_id ?? 1), ordem = [...aulas.filter((a) => doMod(a.subject_id)), ...aulas.filter((a) => !doMod(a.subject_id))];
+  const prox = ordem.find((a) => a.status === "em_andamento") ?? ordem.find((a) => aberta(a.status)) ?? aulas.at(-1);
+  const capa = fichas.find((f) => f.id === prox?.lesson_id) ?? fichas.find((f) => doMod(f.subject_id)) ?? fichas[0], disc = discs.find((d) => d.id === capa.subject_id)!;
   const feitas = aulas.filter((a) => a.status === "concluida").length;
   return (
     <div className="cinema inteira noite sobre-cor pb-8">

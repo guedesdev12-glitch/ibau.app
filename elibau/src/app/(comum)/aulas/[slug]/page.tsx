@@ -40,6 +40,11 @@ export default async function P({ params }: { params: Promise<{ slug: string }> 
   if (!l) notFound();
   const equipe = u.roles.some((r) => r === "facilitador" || r === "coordenacao");
   const m = u.roles.includes("aluno") ? await matricula(u.id) : null;
+  // A aula abre para o aluno conforme o modulo em que a turma dele esta.
+  const livre = equipe || !m || !l.publicada || !!(await one("select 1 where escola.aula_liberada($1,$2)", [m.class_id, l.id]));
+  if (!livre) return (
+    <div className="mx-auto max-w-lg py-12 text-center"><h1 className="text-3xl">Esta aula ainda não abriu para a sua turma</h1>
+      <p className="mt-3 text-lg text-cinza">{l.disciplina}, aula {l.position}. Ela abre neste mesmo endereço quando a sua turma chegar nesta parte do curso.</p><Link href="/trilha" className="botao mt-6">Ver as aulas liberadas</Link></div>);
   if (!l.publicada || (!m && !equipe)) return (
     <div className="mx-auto max-w-lg py-12 text-center"><h1 className="text-3xl font-extrabold">{l.publicada ? "Você ainda não está em uma turma" : "Esta aula ainda não está disponível"}</h1>
       <p className="mt-3 text-lg text-cinza">{l.publicada ? "Fale com a coordenação para fazer sua matrícula. O QR Code vai continuar funcionando." : `${l.disciplina}, aula ${l.position}. O QR Code do manual está certo: a aula abre neste mesmo endereço assim que for publicada.`}</p><Link href="/" className="botao mt-6">Ir para o início</Link></div>);
@@ -51,9 +56,9 @@ export default async function P({ params }: { params: Promise<{ slug: string }> 
     catalogo(l.subject_id), m ? aulasDaTurma(m.class_id, u.id) : [], m ? professores(m.class_id) : new Map<number, string>(),
   ]);
   const a = minhas.find((x) => x.lesson_id === l.id);
-  const publicadas = new Set((await q<{ id: string }>("select id from escola.lessons where subject_id=$1 and published_version_id is not null", [l.subject_id])).map((x) => x.id));
+  const publicadas = new Set(equipe ? (await q<{ id: string }>("select id from escola.lessons where subject_id=$1 and published_version_id is not null", [l.subject_id])).map((x) => x.id) : minhas.map((x) => x.lesson_id));
   const seguinte = serie.find((x) => x.position > l.position && publicadas.has(x.id)), capa = serie.find((x) => x.id === l.id)!.capa;
-  const tent = a ? await q<T>("select t.*,a.kind,a.show_answers,a.due_at,a.max_attempts from escola.attempts t join escola.activities a on a.id=t.activity_id where a.lesson_id=$1 and a.class_id=$2 and t.student_id=$3 order by t.number desc", [l.id, m!.class_id, u.id]) : [];
+  const tent = a ? await q<T>("select t.*,a.kind,a.show_answers,a.due_at,a.max_attempts from escola.attempts t join escola.activities a on a.id=t.activity_id where a.lesson_id=$1 and t.student_id=$2 order by t.submitted_at desc", [l.id, u.id]) : [];
   const tq = tent.filter((t) => t.kind === "questionario"), tt = tent.filter((t) => t.kind === "tarefa");
   const ult = tq[0], usadas = tq.filter((t) => !t.invalidated_reason).length;
   const qv = ult && ult.lesson_version_id !== v!.id ? await q<Questao>("select * from escola.questions where lesson_version_id=$1 order by position", [ult.lesson_version_id]) : questoes;

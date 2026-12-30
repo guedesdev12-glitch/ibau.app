@@ -10,7 +10,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   if (!f) return nao();
   let pode = f.owner_id === u.id || u.roles.includes("coordenacao");
   if (!pode && f.purpose === "tarefa") { const t = await one<{ class_id: string }>("select class_id from escola.attempts where file_url=$1 and student_id=$2 limit 1", [url, f.owner_id]); pode = !!t && (await podeVerTurma(u, t.class_id)); }
-  if (!pode && f.purpose === "material") pode = !!(await one(`select 1 from escola.resources r join escola.lessons l on l.published_version_id=r.lesson_version_id where r.url=$1 and ($2 or (not r.facilitator_only and exists(select 1 from escola.enrollments e where e.student_id=$3 and e.status in ('ativa','concluida')))) limit 1`, [url, u.roles.includes("facilitador"), u.id]));
+  if (!pode && f.purpose === "material") pode = !!(await one(`select 1 from escola.resources r join escola.lessons l on l.published_version_id=r.lesson_version_id where r.url=$1 and ($2 or (not r.facilitator_only and exists(select 1 from escola.enrollments e where e.student_id=$3 and e.status in ('ativa','concluida') and escola.aula_liberada(e.class_id,l.id)))) limit 1`, [url, u.roles.includes("facilitador"), u.id]));
   if (!pode && f.purpose === "capa") pode = true;
   if (!pode) return nao();
   const d = (await one<{ name: string; mime: string; data: Buffer }>("select name,mime,data from escola.files where id=$1", [id]))!;
