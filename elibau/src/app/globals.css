@@ -102,19 +102,22 @@
   .cartazes > label:hover .veu-cartaz { background: color-mix(in srgb, var(--mod) 62%, transparent); }
   .cartazes > label:has(:checked) .veu-cartaz { background: linear-gradient(180deg, transparent 20%, color-mix(in srgb, var(--mod-fundo) 92%, #000) 82%); }
   /* Rostos: fila de professores. */
-  .rostos { display: flex; gap: .75rem; overflow-x: auto; margin-inline: -1.25rem; padding: .5rem 1.25rem 1rem; scrollbar-width: none; }
-  .rostos::-webkit-scrollbar { display: none; }
-  .rostos > label { position: relative; width: 4.75rem; flex-shrink: 0; cursor: pointer; text-align: center; }
+  .rostos { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr)); gap: .875rem .5rem; padding-block: .75rem .5rem; animation: abre-fila .3s cubic-bezier(.2,.8,.2,1); }
+  .escolhido { display: flex; align-items: center; gap: .875rem; padding-block: .625rem; animation: abre-fila .3s cubic-bezier(.2,.8,.2,1); }
+  .escolhido .rosto { flex-shrink: 0; margin: 0; width: 3.5rem; height: 3.5rem; font-size: 1.125rem; }
+  .escolhido .rosto:not(.rosto-vazio) { background: var(--mod); color: #fff; }
+  @keyframes abre-fila { from { opacity: 0; transform: translateY(-.375rem); } }
+  .rostos > button { position: relative; min-width: 0; cursor: pointer; text-align: center; outline: none; }
   .rosto { position: relative; display: grid; place-items: center; width: 4rem; height: 4rem; margin-inline: auto; border-radius: 50%; background: #e3e9f2; color: var(--color-marinho); font-family: var(--font-display); font-size: 1.25rem; transition: scale .3s cubic-bezier(.2,.8,.2,1), background-color .3s, color .3s, box-shadow .3s; }
   .rosto-vazio { background: transparent; border: 2px dashed #97a2af; color: var(--color-cinza); }
-  .rostos > label:hover .rosto { scale: 1.05; }
-  .rostos > label:has(:checked) .rosto { scale: 1.06; background: var(--mod); color: #fff; box-shadow: 0 14px 22px -10px var(--mod); }
-  .rostos > label:has(:checked) .rosto-vazio { background: var(--mod-claro); border-color: var(--mod); color: var(--mod); box-shadow: none; }
-  .rostos > label:has(:focus-visible) .rosto { outline: 3px solid var(--mod); outline-offset: 3px; }
+  .rostos > button:hover .rosto { scale: 1.05; }
+  .rostos > [aria-pressed="true"] .rosto { scale: 1.06; background: var(--mod); color: #fff; box-shadow: 0 14px 22px -10px var(--mod); }
+  .rostos > [aria-pressed="true"] .rosto-vazio { background: var(--mod-claro); border-color: var(--mod); color: var(--mod); box-shadow: none; }
+  .rostos > button:focus-visible .rosto { outline: 3px solid var(--mod); outline-offset: 3px; }
   .visto { position: absolute; right: -.125rem; bottom: -.125rem; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #fff; color: var(--mod); box-shadow: 0 1px 4px rgb(12 28 56 / .35); scale: 0; transition: scale .3s cubic-bezier(.2,.8,.2,1); }
-  .rostos > label:has(:checked) .visto { scale: 1; }
+  .rostos > [aria-pressed="true"] .visto { scale: 1; }
   .rostos .nome { display: block; margin-top: .5rem; font-size: .9375rem; line-height: 1.2; color: var(--color-cinza); }
-  .rostos > label:has(:checked) .nome { font-weight: 600; color: var(--color-tinta); }
+  .rostos > [aria-pressed="true"] .nome { font-weight: 600; color: var(--color-tinta); }
   /* Escolhas em linha: um circulo que se enche com a cor e o visto, sem caixa em volta. */
   .opcoes > label { display: flex; min-height: 3.5rem; cursor: pointer; align-items: center; gap: .875rem; padding-block: .75rem; transition: color .2s; }
   .opcoes > label + label { border-top: 1px solid var(--color-linha); }
