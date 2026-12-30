@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { one, q, notify, pool, tx } from "@/lib/db";
-import { abrirSessao, confereSenha, fecharSessao, hashSenha, inicioDe, ip, rotaSegura, usuarioAtual, VERSAO_TERMOS } from "@/lib/auth";
+import { abrirSessao, confereSenha, conviteValido, hashConvite, fecharSessao, hashSenha, inicioDe, ip, rotaSegura, usuarioAtual, VERSAO_TERMOS } from "@/lib/auth";
 import type { Retorno } from "@/lib/tipos";
 
 const texto = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -80,4 +80,31 @@ export async function pedirAcesso(_: Retorno, f: FormData): Promise<Retorno> {
 export async function lerAvisos() {
   const u = await usuarioAtual();
   if (u) await q("update escola.notifications set read_at=now() where user_id=$1 and read_at is null", [u.id]);
+}
+
+/** Convite de uso unico: a propria pessoa informa o e-mail e escolhe a senha. */
+export async function ativarConvite(_: Retorno, f: FormData): Promise<Retorno> {
+  const c = texto(f, "c"), nome = texto(f, "nome").slice(0, 120), email = texto(f, "email").toLowerCase().slice(0, 200), nova = String(f.get("nova") ?? "");
+  if (nome.length < 3) return { erro: "Digite o nome completo." };
+  if (!/^[^\s@;,]+@[^\s@;,]+\.[^\s@;,]+$/.test(email)) return { erro: "Digite um e-mail válido." };
+  if (nova.length < 8) return { erro: "A senha precisa ter pelo menos 8 caracteres." };
+  if (nova !== String(f.get("confirma") ?? "")) return { erro: "As duas senhas não são iguais." };
+  if (f.get("aceite") !== "on") return { erro: "Marque que você leu o aviso de privacidade para continuar." };
+  if (!(await conviteValido(c))) return { erro: "Este convite já foi usado ou venceu." };
+  const hash = await hashSenha(nova);
+  let id = "";
+  try {
+    id = await tx(null, async (db) => {
+      const v = await one<{ role: string }>("update escola.invites set used_at=now() where token_hash=$1 and used_at is null and expires_at>now() returning role::text", [hashConvite(c)], db);
+      if (!v) throw new Error("convite");
+      const u = await one<{ id: string }>("insert into escola.users(name,email,password_hash,must_change_password) values ($1,$2,$3,false) returning id", [nome, email, hash], db);
+      await db.query("select set_config('app.user_id',$1,true)", [u!.id]);
+      await db.query("insert into escola.user_roles(user_id,role) values ($1,$2::escola.role_kind)", [u!.id, v.role]);
+      await db.query("insert into escola.consents(user_id,document,version) values ($1,'privacidade',$2)", [u!.id, VERSAO_TERMOS]);
+      await db.query("update escola.invites set used_by=$2 where token_hash=$1", [hashConvite(c), u!.id]);
+      return u!.id;
+    });
+  } catch (e) { return { erro: (e as Error).message === "convite" ? "Este convite já foi usado ou venceu." : "Já existe uma pessoa com este e-mail." }; }
+  await abrirSessao(id);
+  redirect("/coordenacao");
 }

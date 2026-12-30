@@ -81,3 +81,8 @@ export async function exigirTurma(classId: string) {
   if (!/^[0-9a-f-]{36}$/.test(classId) || !(await podeVerTurma(u, classId))) notFound();
   return u;
 }
+
+export const hashConvite = (c: string) => createHash("sha256").update(c).digest("hex");
+export async function conviteValido(c: unknown) {
+  return typeof c === "string" && /^[\w-]{32,80}$/.test(c) && !!(await one("select 1 from escola.invites where token_hash=$1 and used_at is null and expires_at>now()", [hashConvite(c)]));
+}

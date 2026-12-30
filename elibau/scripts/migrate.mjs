@@ -1,7 +1,9 @@
-// Aplica db/*.sql em ordem, uma unica vez cada. Com SEED_DEMO=1, cria tambem a turma de demonstracao.
+// Aplica db/*.sql em ordem, uma unica vez cada. SEED_DEMO=1 cria pessoas ficticias, so em testes locais.
 import { readdir, readFile } from "node:fs/promises";
 import pg from "pg";
 
+// Previas de PR nunca alteram o banco real.
+if (process.env.VERCEL_ENV === "preview") { console.log("previa: migracoes ignoradas"); process.exit(0); }
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("Defina DATABASE_URL");
 // A trava de migracao exige conexao direta: o endereco "-pooler" do Neon troca de sessao entre comandos.
@@ -27,7 +29,7 @@ try {
       throw e;
     }
   }
-  if (process.env.SEED_DEMO === "1") {
+  if (process.env.SEED_DEMO === "1" && !process.env.VERCEL) {
     const { seedDemo } = await import("./seed-demo.mjs");
     await seedDemo(db);
   }
