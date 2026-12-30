@@ -80,23 +80,54 @@
   .campo::placeholder { color: #79838f; }
   .campo:disabled { background: #f3f5f7; color: #565f6b; }
   .rotulo { display: block; font-weight: 600; font-size: 0.9375rem; margin-bottom: 0.375rem; }
-  /* Escolha curta: uma peca so, dividida por fios. A opcao marcada toma a cor do modulo. */
-  .escolha { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); overflow: hidden; border: 1.5px solid #c5ccd5; border-radius: 0.5rem; background: #fff; }
-  .escolha > label { display: flex; min-height: 3rem; cursor: pointer; align-items: center; justify-content: center; padding: 0 0.75rem; font-weight: 600; transition: background-color .15s, color .15s; }
-  .escolha > label + label { border-left: 1.5px solid #c5ccd5; }
-  .escolha > label:hover { background: var(--mod-claro); }
-  .escolha > label:has(:checked) { background: var(--mod); color: #fff; }
-  .escolha > label:has(:focus-visible) { outline: 3px solid var(--mod); outline-offset: -6px; }
-  .escolha > label:has(:checked:focus-visible) { outline-color: #fff; }
-  .escolha > label:has(:disabled) { cursor: default; }
-  /* Escolha com frase: linhas de uma mesma lista. */
-  .opcoes { overflow: hidden; border: 1.5px solid #c5ccd5; border-radius: 0.5rem; background: #fff; }
-  .opcoes > label { display: flex; min-height: 3.25rem; cursor: pointer; gap: 0.875rem; padding: 0.875rem 1rem; transition: background-color .15s; }
-  .opcoes > label + label { border-top: 1px solid #d5dae1; }
-  .opcoes > label:hover { background: #f6f8fb; }
-  .opcoes > label:has(:checked) { background: var(--mod-claro); }
-  .opcoes > label:has(:focus-visible) { outline: 3px solid var(--mod); outline-offset: -4px; }
-  .opcoes input { flex-shrink: 0; width: 1.25rem; height: 1.25rem; accent-color: var(--mod); }
+  /* Folhinha: o dia escolhido fica reto e alto; o outro descansa inclinado. */
+  .folhinha { position: relative; display: block; cursor: pointer; rotate: var(--giro, -2deg); translate: 0 .25rem; transition: rotate .5s cubic-bezier(.2,.8,.2,1), translate .5s cubic-bezier(.2,.8,.2,1); }
+  .folhinha:nth-child(even) { --giro: 2deg; }
+  .folhinha::before, .folhinha::after { content: ""; position: absolute; z-index: -1; top: 1rem; border-radius: .375rem; background: #fff; }
+  .folhinha::before { inset-inline: .5rem; bottom: -.5rem; box-shadow: 0 10px 20px -10px rgb(12 28 56 / .5); }
+  .folhinha::after { inset-inline: .25rem; bottom: -.25rem; background: #f4f6f9; box-shadow: 0 1px 2px rgb(12 28 56 / .25); }
+  .folha { display: block; overflow: hidden; border-radius: .375rem; background: #fff; text-align: center; color: #6b7583; box-shadow: 0 2px 5px rgb(12 28 56 / .2); transition: box-shadow .5s, color .3s; }
+  .folha > :first-child { position: relative; display: block; padding-block: .5rem; font-weight: 600; background: #d9dfe8; color: #46515f; transition: background-color .3s, color .3s; }
+  .folhinha:hover { rotate: 0deg; }
+  .folhinha:has(:checked) { rotate: 0deg; translate: 0 -.25rem; }
+  .folhinha:has(:checked) .folha { color: var(--color-tinta); box-shadow: 0 26px 36px -20px rgb(12 28 56 / .75); }
+  .folhinha:has(:checked) .folha > :first-child { background: var(--color-vermelho); color: #fff; }
+  .folhinha:has(:focus-visible) .folha { outline: 3px solid var(--mod); outline-offset: 4px; }
+  /* Cartazes dos modulos: o escolhido abre, os outros viram lombada. */
+  .cartazes { display: flex; height: 18rem; gap: .5rem; }
+  .cartazes > label { position: relative; isolation: isolate; flex: 1 1 0; min-width: 0; container-type: inline-size; overflow: hidden; cursor: pointer; border-radius: .5rem; background: var(--mod-fundo); color: #fff; transition: flex-grow .7s cubic-bezier(.2,.8,.2,1), box-shadow .5s; }
+  .cartazes > label:has(:checked) { flex-grow: 4.2; box-shadow: 0 30px 44px -24px var(--mod); }
+  .cartazes > label:has(:focus-visible) { outline: 3px solid var(--mod); outline-offset: 3px; }
+  .cartazes .veu-cartaz { position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--mod) 80%, transparent); transition: background-color .5s; }
+  .cartazes > label:hover .veu-cartaz { background: color-mix(in srgb, var(--mod) 62%, transparent); }
+  .cartazes > label:has(:checked) .veu-cartaz { background: linear-gradient(180deg, transparent 20%, color-mix(in srgb, var(--mod-fundo) 92%, #000) 82%); }
+  /* Rostos: fila de professores. */
+  .rostos { display: flex; gap: .75rem; overflow-x: auto; margin-inline: -1.25rem; padding: .5rem 1.25rem 1rem; scrollbar-width: none; }
+  .rostos::-webkit-scrollbar { display: none; }
+  .rostos > label { position: relative; width: 4.75rem; flex-shrink: 0; cursor: pointer; text-align: center; }
+  .rosto { position: relative; display: grid; place-items: center; width: 4rem; height: 4rem; margin-inline: auto; border-radius: 50%; background: #e3e9f2; color: var(--color-marinho); font-family: var(--font-display); font-size: 1.25rem; transition: scale .3s cubic-bezier(.2,.8,.2,1), background-color .3s, color .3s, box-shadow .3s; }
+  .rosto-vazio { background: transparent; border: 2px dashed #97a2af; color: var(--color-cinza); }
+  .rostos > label:hover .rosto { scale: 1.05; }
+  .rostos > label:has(:checked) .rosto { scale: 1.06; background: var(--mod); color: #fff; box-shadow: 0 14px 22px -10px var(--mod); }
+  .rostos > label:has(:checked) .rosto-vazio { background: var(--mod-claro); border-color: var(--mod); color: var(--mod); box-shadow: none; }
+  .rostos > label:has(:focus-visible) .rosto { outline: 3px solid var(--mod); outline-offset: 3px; }
+  .visto { position: absolute; right: -.125rem; bottom: -.125rem; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #fff; color: var(--mod); box-shadow: 0 1px 4px rgb(12 28 56 / .35); scale: 0; transition: scale .3s cubic-bezier(.2,.8,.2,1); }
+  .rostos > label:has(:checked) .visto { scale: 1; }
+  .rostos .nome { display: block; margin-top: .5rem; font-size: .9375rem; line-height: 1.2; color: var(--color-cinza); }
+  .rostos > label:has(:checked) .nome { font-weight: 600; color: var(--color-tinta); }
+  /* Escolhas em linha: um circulo que se enche com a cor e o visto, sem caixa em volta. */
+  .opcoes > label { display: flex; min-height: 3.5rem; cursor: pointer; align-items: center; gap: .875rem; padding-block: .75rem; transition: color .2s; }
+  .opcoes > label + label { border-top: 1px solid var(--color-linha); }
+  .opcoes > label:has(:checked) { font-weight: 600; }
+  .opcoes > label:has(:disabled) { cursor: default; }
+  .opcoes input { appearance: none; flex-shrink: 0; width: 2rem; height: 2rem; cursor: inherit; border-radius: 50%; background: #fff center / 1.125rem no-repeat; box-shadow: inset 0 0 0 2px #8a95a3; transition: background-color .25s, box-shadow .25s, scale .25s cubic-bezier(.2,.8,.2,1); }
+  .opcoes input[type="checkbox"] { border-radius: .5rem; }
+  .opcoes > label:hover input:not(:disabled) { scale: 1.08; }
+  .opcoes input:checked { background-color: var(--mod); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); box-shadow: 0 8px 14px -6px var(--mod); }
+  .opcoes input.falta:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E"); }
+  .lado { display: flex; gap: 1.75rem; }
+  .lado > label { min-height: 3rem; gap: .625rem; padding-block: .25rem; }
+  .lado > label + label { border-top: 0; }
   /* Secoes e filtros: texto com um traco embaixo do atual. */
   .guias { display: flex; gap: 1.5rem; overflow-x: auto; scrollbar-width: none; box-shadow: inset 0 -1px 0 #cdd4de; }
   .guias::-webkit-scrollbar { display: none; }
